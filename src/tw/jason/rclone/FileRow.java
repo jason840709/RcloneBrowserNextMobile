@@ -24,10 +24,10 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** One row of the file list: a coloured type tile (or thumbnail), the name and a short detail line. */
+                                                                                                       
 final class FileRow extends LinearLayout {
 
-    // ---- File kinds ---------------------------------------------------------------------------
+                                                                                                  
 
     enum Kind { FOLDER, IMAGE, VIDEO, AUDIO, DOC, PDF, ARCHIVE, APK, CODE, FILE }
 
@@ -99,7 +99,7 @@ final class FileRow extends LinearLayout {
         }
     }
 
-    // ---- Dates --------------------------------------------------------------------------------
+                                                                                                  
 
     static String when(long ms) {
         if (ms <= 0) return "";
@@ -118,7 +118,7 @@ final class FileRow extends LinearLayout {
         return ms <= 0 ? "不明" : new SimpleDateFormat("yyyy/M/d HH:mm", Locale.TAIWAN).format(new Date(ms));
     }
 
-    // ---- Thumbnails ---------------------------------------------------------------------------
+                                                                                                  
 
     static final class Thumbs {
         private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>((int) (Runtime.getRuntime().maxMemory() / 16)) {
@@ -132,7 +132,7 @@ final class FileRow extends LinearLayout {
         private static final Handler MAIN = new Handler(Looper.getMainLooper());
         private static final java.util.Set<String> FAILED = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
-        /** Set from Settings; off skips decoding previews entirely. */
+                                                                       
         static volatile boolean enabled = true;
 
         static boolean eligible(FileOps.Entry e) {
@@ -180,9 +180,9 @@ final class FileRow extends LinearLayout {
         }
     }
 
-    // ---- The row view -------------------------------------------------------------------------
+                                                                                                  
 
-    /** Compact rows from Settings; the screen is rebuilt when it changes. */
+                                                                             
     static boolean dense;
 
     final FrameLayout tile;
@@ -273,11 +273,11 @@ final class FileRow extends LinearLayout {
         }
     }
 
-    /** Rows sit inside the list with side margins so the selected highlight reads as a rounded card. */
+                                                                                                        
     static View wrap(FileRow row) {
         FrameLayout f = new FrameLayout(row.getContext());
         f.setPadding(Ui.dp(8), 0, Ui.dp(8), 0);
-        // The list presses the wrapper; the row mirrors that state so its ripple starts on touch-down.
+                                                                                                       
         row.setDuplicateParentStateEnabled(true);
         f.addView(row, new FrameLayout.LayoutParams(-1, -2));
         f.setTag(row);

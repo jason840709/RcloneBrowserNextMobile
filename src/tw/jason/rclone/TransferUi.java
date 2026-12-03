@@ -16,11 +16,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
 
-/** Transfer feedback: the floating progress pill and its ring. The pages are in TransferPages (0.7.0). */
+                                                                                                          
 final class TransferUi {
     private TransferUi() {}
 
-    /** Circular progress. fraction < 0 spins; otherwise the arc eases to the new value. */
+                                                                                           
     static final class Ring extends View {
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), arc = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
@@ -71,7 +71,7 @@ final class TransferUi {
         }
     }
 
-    /** Floating pill at the bottom right. Tapping it opens the transfer page. */
+                                                                                 
     static final class Pill extends LinearLayout {
         final Ring ring;
         final ImageView status;

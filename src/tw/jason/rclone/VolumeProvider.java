@@ -11,10 +11,10 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 
-/**
- * Read-only access for other apps to files on a memory card or USB drive. Internal storage keeps
- * using LocalProvider, which is unchanged; this provider only serves removable volumes.
- */
+   
+                                                                                                 
+                                                                                        
+   
 public class VolumeProvider extends ContentProvider {
     static final String AUTHORITY = "tw.jason.rclone.volumes";
 

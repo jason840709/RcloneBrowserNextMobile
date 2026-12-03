@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Storage on this device: internal storage plus any mounted memory card or USB drive. */
+                                                                                          
 final class Storage {
     private Storage() {}
 
@@ -29,7 +29,7 @@ final class Storage {
     private static List<Volume> cached;
     private static long cachedAt;
 
-    /** Mounted volumes, internal first. Cached briefly because path labels ask for it often. */
+                                                                                                
     static synchronized List<Volume> volumes(Context c) {
         long now = android.os.SystemClock.elapsedRealtime();
         if (cached != null && now - cachedAt < 3000) return cached;
@@ -87,7 +87,7 @@ final class Storage {
         return new Volume(root, label, kind, free, total);
     }
 
-    /** The volume that holds a local path, or null for paths outside every volume. */
+                                                                                      
     static Volume volumeFor(Context c, String path) {
         Volume best = null;
         for (Volume v : volumes(c)) {
@@ -96,7 +96,7 @@ final class Storage {
         return best;
     }
 
-    /** "記憶卡/EhViewer/download": the volume's name, then the path inside it (0.7.2). */
+                                                                                       
     static String label(Context c, String path) {
         Volume v = volumeFor(c, path);
         if (v == null) return path;

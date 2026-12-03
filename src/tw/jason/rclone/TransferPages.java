@@ -20,19 +20,19 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-/**
- * The transfer list page and the detail page of one job (0.7.0). Until 0.6.0 transfers were shown in
- * a bottom sheet that said only the source folder's name and two counts; it did not say which way the
- * files went, which method ran, or what was deleted and skipped. Every card here shows the method and
- * "from → to"; the detail page shows all counts, the settings used and the files of each group,
- * like the desktop app's job list. Both pages read TransferService only and act through {@link Host}.
- */
+   
+                                                                                                     
+                                                                                                      
+                                                                                                      
+                                                                                                
+                                                                                                      
+   
 final class TransferPages {
     private TransferPages() {}
 
-    /** What the pages ask the activity to do. Records are TransferService JSON rows. */
+                                                                                        
     interface Host {
-        /** Location as the user sees it, e.g. "內部儲存空間/DCIM" or "nas/Photos". */
+                                                                                
         String place(String path);
         void cancelAll();
         void cancelJob(JSONObject job, boolean running);
@@ -44,22 +44,22 @@ final class TransferPages {
         void deleteRecord(JSONObject record);
         void chooseCompare();
         void openDetail(String id);
-        /** 0.7.3: writes the record as a report file and offers to share it. */
+                                                                                
         void exportReport(String id);
     }
 
-    // ---- Shared wording ---------------------------------------------------------------------------
+                                                                                                      
 
     static boolean isRunning(JSONObject r) { return "進行中".equals(r.optString("state")); }
     static boolean isWaiting(JSONObject r) { return "等待中".equals(r.optString("state")); }
     static boolean isOld(JSONObject r) { return r.optString("src").isEmpty() || r.optString("kind").isEmpty(); }
 
-    /** Stored state without exit codes, which mean nothing to the reader. Waiting is "排隊中" on screen. */
+                                                                                                         
     static String stateText(JSONObject r) {
         String s = r.optString("state").replaceAll("（\\d+）", "");
         if (s.equals("等待中")) return "排隊中";
         if (s.equals("進行中")) return r.optBoolean("cancelling") ? "正在取消" : r.optString("operation") + "中";
-        // 0.7.1: a run with some failed files still kept everything it copied; "失敗" alone read as "nothing done".
+                                                                                                                  
         JSONObject sum = r.optJSONObject("result");
         if (s.startsWith("失敗") && sum != null && copied(r.optString("kind"), sum) + n(sum, "deleted") > 0) return "部分完成";
         return s;
@@ -81,7 +81,7 @@ final class TransferPages {
         return Ui.muted;
     }
 
-    /** "同步：讓目的地和來源一模一樣", "複製" … Old records only know the verb. */
+                                                                   
     static String method(JSONObject r) {
         String kind = r.optString("kind");
         return kind.isEmpty() ? r.optString("operation") : MainActivity.kindLabel(kind);
@@ -89,19 +89,19 @@ final class TransferPages {
 
     static long n(JSONObject sum, String key) { return sum == null ? 0 : sum.optLong(key); }
 
-    /** Errors as rclone counts them (every failed attempt), or the files with errors if that is more. */
+                                                                                                         
     static long errors(JSONObject sum) { return Math.max(n(sum, "errors"), n(sum, "fileErrors")); }
 
-    /** Files that went across, whatever the method calls it. */
+                                                                
     static long copied(String kind, JSONObject sum) {
         long a = n(sum, "added") + n(sum, "replaced") + n(sum, "moved");
         return TransferService.MIRROR.equals(kind) ? n(sum, "added") : a;
     }
 
-    /**
-     * One line for a card: "新增 12 · 更新 3 · 刪除 5 · 不用傳 1,024 · 出錯 1 次". Deletions always show for
-     * "make identical", including zero, and say why when they have not happened.
-     */
+       
+                                                                                                 
+                                                                                 
+       
     static String countsLine(JSONObject r, JSONObject sum) {
         if (sum == null || sum.length() == 0) return "";
         if (sum.optBoolean("directoryMoved")) return "已移動整個資料夾";
@@ -128,14 +128,15 @@ final class TransferPages {
                 if (n(sum, "same") > 0) p.add("同名略過 " + MainActivity.count(n(sum, "same")));
                 break;
         }
-        // Files that failed when known; otherwise rclone's error count (e.g. a folder that could not be listed).
+        if (n(sum, "converted") > 0) p.add("名稱轉換 " + MainActivity.count(n(sum, "converted")));
+                                                                                                                 
         if (n(sum, "fileErrors") > 0) p.add("出錯 " + MainActivity.count(n(sum, "fileErrors")) + " 個檔案");
         else if (errors(sum) > 0) p.add("出錯 " + MainActivity.count(errors(sum)) + " 次");
         if (running && n(sum, "checks") > 0 && n(sum, "totalTransfers") == 0) p.add(0, "已比對 " + MainActivity.count(n(sum, "checks")) + " 項");
         return TextUtils.join(" · ", p);
     }
 
-    /** Deletion state of a "make identical" sync in a few words. */
+                                                                    
     static String deletionShort(JSONObject r, JSONObject sum) {
         long deleted = n(sum, "deleted"), planned = n(sum, "onlyDst");
         if (sum.optBoolean("deletesSkipped") && planned > 0) return "因出錯未刪除 " + MainActivity.count(planned);
@@ -144,7 +145,7 @@ final class TransferPages {
         return "已刪除 " + MainActivity.count(deleted) + (dirs > 0 ? "、資料夾 " + MainActivity.count(dirs) : "");
     }
 
-    /** "11/9 14:03", with the year when it is not this year. */
+                                                                
     static String clock(long ms) {
         if (ms <= 0) return "";
         Calendar now = Calendar.getInstance(), t = Calendar.getInstance();
@@ -153,7 +154,7 @@ final class TransferPages {
         return new SimpleDateFormat(f, Locale.TAIWAN).format(new Date(ms));
     }
 
-    /** rclone's ISO time ("2023-12-31T16:00:00.000000000Z") in local time, to the second. */
+                                                                                             
     static String isoClock(String iso) {
         try {
             java.time.ZonedDateTime z = java.time.OffsetDateTime.parse(iso).atZoneSameInstant(java.time.ZoneId.systemDefault());
@@ -161,15 +162,27 @@ final class TransferPages {
         } catch (Exception e) { return iso; }
     }
 
-    /**
-     * The destination did not keep modification times, and the comparison now chosen would copy unchanged files
-     * again. Comparing by size or content would not, so the warning is then left out.
-     */
+       
+                                                                                                                
+                                                                                      
+       
     static boolean timeWarning(Context c, JSONObject r) {
         return r.has("timeNotKept") && Settings.compare(c) == Settings.COMPARE_DEFAULT;
     }
 
-    /** Time used: from the record's start and end, or rclone's own elapsed time while running. */
+                                                                
+    static String phaseName(String key) {
+        switch (key) {
+            case "rclone": return "讀取、比對與傳檔";
+            case "delete": return "刪除多出的檔案";
+            case "folders": return "清理多出的資料夾";
+            case "cardNames": return "列出記憶卡存不了的名稱";
+            case "timeCheck": return "檢查修改時間";
+            default: return key;
+        }
+    }
+
+                                                                                                  
     static long usedMs(JSONObject r, JSONObject sum) {
         long s = r.optLong("started"), e = r.optLong("ended");
         if (s > 0 && e >= s) return e - s;
@@ -184,7 +197,7 @@ final class TransferPages {
         return b;
     }
 
-    // ---- Small views --------------------------------------------------------------------------
+                                                                                                  
 
     private static TextView sectionLabel(Context c, String s) {
         TextView t = Ui.title(c, s, 13.5f, Ui.muted);
@@ -207,7 +220,7 @@ final class TransferPages {
         return tile;
     }
 
-    /** Small state label with its icon, e.g. ✓ 完成. */
+                                                      
     private static LinearLayout stateChip(Context c, String state) {
         LinearLayout chip = Ui.row(c);
         int tint = stateTint(state);
@@ -219,7 +232,7 @@ final class TransferPages {
         return chip;
     }
 
-    /** "從 X" / "到 Y": the direction in words, as the sync sheet says it. */
+                                                                            
     private static View route(Context c, Host host, JSONObject r, float size, boolean wrap) {
         LinearLayout box = Ui.column(c);
         if (isOld(r)) {
@@ -227,7 +240,7 @@ final class TransferPages {
             return box;
         }
         String dst = r.optString("dst");
-        // Copy and move of one item store the full target path; the user picked the folder.
+                                                                                            
         if (!r.optBoolean("directory", true) && !TransferService.MIRROR.equals(r.optString("kind")) && !TransferService.FILL.equals(r.optString("kind")))
             dst = MainActivity.parent(dst);
         box.addView(routeLine(c, "從", host.place(r.optString("src")), size, wrap));
@@ -257,7 +270,7 @@ final class TransferPages {
         return bar;
     }
 
-    /** Fraction done by bytes, else by files; -1 while unknown. */
+                                                                   
     static float fraction(JSONObject st) {
         if (st == null) return -1;
         long b = st.optLong("bytes"), tb = st.optLong("totalBytes"), t = st.optLong("transfers"), tt = st.optLong("totalTransfers");
@@ -266,7 +279,7 @@ final class TransferPages {
         return -1;
     }
 
-    /** "1.2 GB / 3.4 GB · 12.0 MB/秒" while running. */
+                                                       
     static String bytesLine(JSONObject st) {
         if (st == null) return "正在準備…";
         long b = st.optLong("bytes"), tb = st.optLong("totalBytes");
@@ -277,7 +290,7 @@ final class TransferPages {
         return s;
     }
 
-    /** "已用 2 分 3 秒 · 還要約 5 分 10 秒". The total can still grow while rclone compares, so the time left is an estimate. */
+                                                                                                                        
     static String timeLine(JSONObject st) {
         if (st == null) return "";
         String s = "已用 " + MainActivity.duration((long) (st.optDouble("elapsedTime") * 1000));
@@ -286,7 +299,7 @@ final class TransferPages {
         return s;
     }
 
-    /** ScrollView that remembers when a finger was last on it, so the list does not shift under a tap. */
+                                                                                                          
     static final class TouchScroll extends ScrollView {
         long touchedAt;
         boolean touching;
@@ -300,8 +313,8 @@ final class TransferPages {
         boolean busy() { return touching || android.os.SystemClock.uptimeMillis() - touchedAt < 700; }
     }
 
-    // ============================================================================================
-    // List page
+                                                                                                   
+                
 
     static final class ListPage {
         final Overlay.Page page;
@@ -312,7 +325,7 @@ final class TransferPages {
         private final TextView stopAll;
         private final TextView clear;
         private String signature = "";
-        // Running card parts, updated in place every tick
+                                                          
         private JSONObject running;
         private ProgressBar runBar;
         private TextView runState, runBytes, runCounts, runTime;
@@ -402,7 +415,7 @@ final class TransferPages {
             }
         }
 
-        /** Top of every card: method tile, name, method, state. */
+                                                                   
         private LinearLayout head(JSONObject r, String state) {
             LinearLayout head = Ui.row(c);
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(40));
@@ -522,10 +535,10 @@ final class TransferPages {
         }
     }
 
-    // ============================================================================================
-    // Detail page
+                                                                                                   
+                  
 
-    /** One list group on the detail page: key in the report, label, and the explanation under its number. */
+                                                                                                             
     private static final class Group {
         final String key, label, hint;
         final String[] lists;
@@ -533,7 +546,7 @@ final class TransferPages {
         Group(String key, String label, String hint, long count, String... lists) { this.key = key; this.label = label; this.hint = hint; this.count = count; this.lists = lists; }
     }
 
-    /** The groups a job of this kind has, with counts. */
+                                                          
     static ArrayList<Group> groups(JSONObject r, JSONObject sum) {
         String kind = r.optString("kind");
         boolean dir = r.optBoolean("directory", true), run = isRunning(r);
@@ -552,7 +565,7 @@ final class TransferPages {
                     g.add(new Group("onlyDst", "要刪除", "只在目的地", n(sum, "onlyDst"), TransferReport.ONLY_DST));
                 else
                     g.add(new Group("deleted", "已刪除", "只在目的地，已刪除", n(sum, "deleted"), TransferReport.DELETED));
-                // 0.7.4: folders only in the destination, removed (rclone's own or the app's clean-up).
+                                                                                                        
                 if (n(sum, "removedDirs") > 0)
                     g.add(new Group("dirs", "刪除的資料夾", "目的地多出的資料夾，已刪除", n(sum, "removedDirs"), TransferReport.DIRS));
                 break;
@@ -573,6 +586,8 @@ final class TransferPages {
                 if (dir) g.add(new Group("onlyDst", "只在目的地", "保留不動", n(sum, "onlyDst"), TransferReport.ONLY_DST));
                 break;
         }
+        if (n(sum, "converted") > 0)
+            g.add(new Group("converted", "名稱轉換", "目的地不支援原字元，已做可逆轉換", n(sum, "converted"), TransferReport.CONVERTED));
         if (n(sum, "skipped") > 0)
             g.add(new Group("skipped", "略過", "目的地不支援此名稱，已略過", n(sum, "skipped"), TransferReport.SKIPPED));
         g.add(new Group("errors", "出錯", "傳輸失敗的檔案", n(sum, "fileErrors"), TransferReport.ERRORS));
@@ -589,7 +604,7 @@ final class TransferPages {
         private String structure = "", listSignature = "";
         private String group;
         private long listBuiltAt;
-        // Parts that change while the job runs
+                                               
         private TextView stateLine, bytes, time;
         private ProgressBar progress;
         private LinearLayout tiles, statsBox, transferringBox, chips, files, warnings;
@@ -607,7 +622,7 @@ final class TransferPages {
             update();
         }
 
-        /** Rebuilds when the job changes state; while it runs, refreshes the numbers in place. */
+                                                                                                  
         void update() {
             JSONObject d = TransferService.details(c, id);
             if (d == null) { page.dismiss(); return; }
@@ -625,7 +640,7 @@ final class TransferPages {
             page.setTitle(r.optString("name"));
             JSONObject sum = d.optJSONObject("summary");
 
-            // Header: state, method, route, times
+                                                  
             LinearLayout head = Ui.column(c);
             head.setPadding(Ui.dp(24), Ui.dp(4), Ui.dp(24), Ui.dp(4));
             LinearLayout top = Ui.row(c);
@@ -668,9 +683,9 @@ final class TransferPages {
                 content.addView(p);
             } else { progress = null; bytes = time = null; }
 
-            // Actions, always visible near the top
+                                                   
             LinearLayout actions = Ui.row(c);
-            // A text button has its own 12 dp inner space; start it so its words line up with the text above.
+                                                                                                              
             actions.setPadding(running || waiting ? Ui.dp(12) : Ui.dp(16), Ui.dp(12), Ui.dp(16), Ui.dp(4));
             if (running || waiting) {
                 TextView cancel = Ui.button(c, running ? "取消這一項" : "取消排隊", Ui.ButtonStyle.DANGER_TEXT, v -> host.cancelJob(r, running));
@@ -709,7 +724,7 @@ final class TransferPages {
             fillWarnings(r, sum);
 
             if (sum == null && !waiting) {
-                // No counts: a record from an older version, or a job that ended before it started.
+                                                                                                    
                 String why = isOld(r) ? "這是舊版紀錄，未保存路徑、統計與檔案清單；更新後的傳輸會記下這些資訊。"
                         : !r.has("created") ? "這是舊版紀錄，僅有傳輸方式與路徑，未保存統計與檔案清單。"
                         : "尚未開始即結束，未傳輸任何檔案。";
@@ -758,7 +773,7 @@ final class TransferPages {
 
         private void fill(JSONObject d, JSONObject r) { fill(d, r, false); }
 
-        /** {@code force}: the user just picked a group, so redraw even right after a touch. */
+                                                                                               
         private void fill(JSONObject d, JSONObject r, boolean force) {
             JSONObject sum = d.optJSONObject("summary"), st = d.optJSONObject("stats");
             if (st == null) st = sum;
@@ -775,14 +790,14 @@ final class TransferPages {
             }
             if (tiles == null) return;
             pickDefaultGroup(groups(r, sum));
-            // Rebuilding the tiles under a finger would swallow the tap.
+                                                                         
             if (force || !scroll.busy()) fillTiles(r, sum);
             fillStats(r, sum, st);
             if (transferringBox != null) fillTransferring(d.optJSONArray("transferring"));
             fillFiles(d, r, sum, running && !force);
         }
 
-        /** Start where something needs attention: errors, then what changed, then the first group. */
+                                                                                                      
         private void pickDefaultGroup(ArrayList<Group> gs) {
             if (group != null) return;
             for (Group g : gs) if (g.key.equals("errors") && g.count > 0) group = g.key;
@@ -804,7 +819,7 @@ final class TransferPages {
             if (failedFiles > 0 && !isRunning(r))
                 warnings.addView(notice(R.drawable.ic_error, Ui.error, MainActivity.count(failedFiles) + " 個檔案失敗",
                         "其餘檔案已照常處理，失敗項目與原因請見下方「出錯」。若名稱不合目的地規則會直接略過、不改名。", null, null));
-            // Only when there was something to delete; 0.7.0 also said it when nothing was waiting to be deleted.
+                                                                                                                  
             if (sum != null && sum.optBoolean("deletesSkipped") && n(sum, "onlyDst") > 0)
             {
                 JSONObject why = sum.optJSONObject("unsafeReason");
@@ -826,10 +841,13 @@ final class TransferPages {
                         "已確認這些資料夾在來源不存在且目的地為空，才逐一刪除；來源無法確認或目的地非空者保留。檔案刪除仍依錯誤判斷，同步錯誤仍需處理。", null, null));
             if (sum != null && !sum.optString("directoryCleanupProblem").isEmpty())
                 warnings.addView(notice(R.drawable.ic_error, Ui.error, "空資料夾清理沒有完成", sum.optString("directoryCleanupProblem"), null, null));
+            if (sum != null && n(sum, "converted") > 0)
+                warnings.addView(notice(R.drawable.ic_info, Ui.primary, MainActivity.count(n(sum, "converted")) + " 個名稱已做可逆轉換",
+                        "目的地系統不支援這些半形符號或結尾字元，已改以 Mac 相容的 SFM 對應字元儲存（Mac Finder 透過 SMB 會直接顯示原本名稱，同步回一般系統時也會完整還原）。詳細對照請見下方「名稱轉換」。", null, null));
             if (sum != null && n(sum, "skipped") > 0)
                 warnings.addView(notice(R.drawable.ic_info, Ui.error, MainActivity.count(n(sum, "skipped")) + " 個名稱不合目的地規則，已略過",
-                        Settings.CARD_REFUSES + "見下方「略過」。"
-                        + (sum.optBoolean("cardNames") ? "下方僅列出最上層項目（子資料夾內的同名情況也會略過）。記憶卡上若已有被截掉結尾的舊檔，同步時會視為多餘檔案刪除。" : ""), null, null));
+                        "記憶卡不接受這些字元（例如部分舊款記憶卡不支援表情符號等 U+FFFF 以後字元），無法以可逆方式儲存，因此沒有複製也沒有改名。每一項的原因見下方「略過」。"
+                        + (sum.optBoolean("cardNames") ? "下方僅列出最上層項目（子資料夾內的同名情況也會略過）。" : ""), null, null));
             JSONArray general = sum == null ? null : sum.optJSONArray("general");
             if (general != null && general.length() > 0) {
                 StringBuilder b = new StringBuilder();
@@ -960,6 +978,13 @@ final class TransferPages {
             statRow("開始", clock(r.optLong("started")));
             if (!running) statRow("結束", clock(r.optLong("ended", r.optLong("time"))));
             if (r.optLong("started") > 0) statRow("耗時", MainActivity.duration(running ? (long) (st == null ? 0 : st.optDouble("elapsedTime", 0) * 1000) : used));
+                                                                  
+            JSONObject ph = sum == null ? null : sum.optJSONObject("phases");
+            if (!running && ph != null && ph.length() > 1) {
+                ArrayList<String> parts = new ArrayList<>();
+                for (java.util.Iterator<String> it = ph.keys(); it.hasNext(); ) { String k = it.next(); parts.add(phaseName(k) + " " + MainActivity.duration(ph.optLong(k))); }
+                statRow("各步驟", TextUtils.join("\n", parts));
+            }
             if (r.has("compare")) statRow("比對方式", Settings.compareName(r.optInt("compare")));
             else if (!TransferService.MIRROR.equals(r.optString("kind")) && !isOld(r)) statRow("同名檔案", "略過，不覆蓋");
             if (r.optInt("transfers") > 0) statRow("同時處理", "傳輸 " + r.optInt("transfers") + " 個、比對 " + r.optInt("checkers") + " 個");
@@ -1003,7 +1028,7 @@ final class TransferPages {
             for (Group g : gs) sig.append(',').append(g.count);
             long now = android.os.SystemClock.uptimeMillis();
             if (sig.toString().equals(listSignature)) return;
-            // While the job runs, the list grows; rebuild it at most every 2 seconds, and not under a finger.
+                                                                                                              
             if (running && !listSignature.isEmpty() && (now - listBuiltAt < 2000 || scroll.busy())) return;
             listSignature = sig.toString();
             listBuiltAt = now;
@@ -1036,7 +1061,7 @@ final class TransferPages {
                 for (int i = 0; i < a.length(); i++) {
                     JSONArray e = a.optJSONArray(i);
                     if (e == null) continue;
-                    files.addView(fileRow(e, k.equals(TransferReport.ERRORS) || k.equals(TransferReport.SKIPPED)));
+                    files.addView(fileRow(e, k));
                     shown++;
                 }
             }
@@ -1050,7 +1075,9 @@ final class TransferPages {
             return t;
         }
 
-        private View fileRow(JSONArray e, boolean error) {
+        private View fileRow(JSONArray e, String groupKey) {
+            boolean error = TransferReport.ERRORS.equals(groupKey) || TransferReport.SKIPPED.equals(groupKey);
+            boolean converted = TransferReport.CONVERTED.equals(groupKey);
             LinearLayout row = Ui.column(c);
             row.setPadding(Ui.dp(24), Ui.dp(8), Ui.dp(24), Ui.dp(8));
             String path = e.optString(0);
@@ -1059,14 +1086,25 @@ final class TransferPages {
             TextView p = Ui.text(c, path, 14, Ui.ink);
             p.setTextIsSelectable(true);
             line.addView(p, Ui.weight(1));
-            long size = error ? -1 : e.optLong(1, -1);
+            long size = (error || converted) ? -1 : e.optLong(1, -1);
             if (size >= 0) {
                 TextView s = Ui.text(c, FileOps.size(size), 12.5f, Ui.muted);
                 s.setPadding(Ui.dp(12), Ui.dp(2), 0, 0);
                 line.addView(s);
             }
             row.addView(line);
-            if (error) {
+            if (converted) {
+                TextView to = Ui.text(c, "→ " + e.optString(1), 13.5f, Ui.primary);
+                to.setTextIsSelectable(true);
+                to.setPadding(0, Ui.dp(2), 0, 0);
+                row.addView(to);
+                String detail = e.optString(2);
+                if (!detail.isEmpty()) {
+                    TextView dt = Ui.text(c, detail, 12.5f, Ui.muted);
+                    dt.setPadding(0, Ui.dp(2), 0, 0);
+                    row.addView(dt);
+                }
+            } else if (error) {
                 TextView reason = Ui.text(c, e.optString(1), 13, Ui.error);
                 reason.setPadding(0, Ui.dp(2), 0, 0);
                 row.addView(reason);
@@ -1082,8 +1120,8 @@ final class TransferPages {
         }
     }
 
-    // ============================================================================================
-    // Comparison method chooser, shared by the settings screen, the sync sheet and the detail page
+                                                                                                   
+                                                                                                   
 
     static final String COMPARE_EXPLAIN = "決定「讓目的地和來源一模一樣」如何判斷同名檔案有變更。複製、移動與「只補上缺少的檔案」遇同名檔案一律略過。";
     static final String[] COMPARE_DETAILS = {
@@ -1091,7 +1129,7 @@ final class TransferPages {
             "只比對檔案大小、忽略修改時間。適合無法保留修改時間的目的地；若檔案大小相同但內容不同，則不會更新。",
             "忽略修改時間，大小相同時再比對檔案雜湊值。計算雜湊可能需要讀完整個檔案；若兩邊沒有共同的雜湊演算法，會改為只比對大小。"};
 
-    /** Radio list of the methods with one explanation each; saves the pick and runs {@code picked}. */
+                                                                                                       
     static void chooseCompare(Context c, Overlay overlay, Runnable picked) {
         LinearLayout box = Ui.column(c);
         final Overlay.Dialog[] d = new Overlay.Dialog[1];
@@ -1135,7 +1173,7 @@ final class TransferPages {
             });
             box.addView(opt, new LinearLayout.LayoutParams(-1, -2));
         }
-        // The options scroll inside the dialog, so its title and buttons stay on screen on short phones.
+                                                                                                         
         ScrollView sv = new ScrollView(c) {
             @Override protected void onMeasure(int w, int h) {
                 int max = getResources().getDisplayMetrics().heightPixels - Ui.dp(300);

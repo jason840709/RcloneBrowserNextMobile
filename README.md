@@ -1,7 +1,7 @@
 <p align="center"><img src="res/mipmap-xxxhdpi/ic_launcher_fg.png" width="112" alt="Rclone Browser Next Mobile 應用程式圖示"></p>
 <h1 align="center">Rclone Browser Next Mobile</h1>
 <p align="center">Android 版 rclone 檔案管理器，在本機與遠端之間輕鬆搬移、同步檔案。</p>
-<p align="center"><a href="https://github.com/jason840709/RcloneBrowserNextMobile/releases/tag/v0.8.0">下載 0.8.0</a> · <a href="docs/USER_GUIDE.zh-TW.md">使用手冊</a> · <a href="docs/BUILD.md">建置說明</a> · <a href="https://github.com/jason840709/RcloneBrowserNextMobile/issues">回報問題</a></p>
+<p align="center"><a href="https://github.com/jason840709/RcloneBrowserNextMobile/releases/tag/v0.8.4">下載 0.8.4</a> · <a href="docs/USER_GUIDE.zh-TW.md">使用手冊</a> · <a href="docs/BUILD.md">建置說明</a> · <a href="https://github.com/jason840709/RcloneBrowserNextMobile/issues">回報問題</a></p>
 
 <p align="center"><img src="docs/images/split.png" width="360" alt="上下雙窗格：上方遠端資料夾，下方手機資料夾，中間提供同步設定"></p>
 
@@ -11,13 +11,16 @@
 
 Rclone Browser Next Mobile 是 [Rclone Browser Next](https://github.com/jason840709/RcloneBrowserNext) 的 Android 版本，沿用桌面版圖示，提供紫、藍、綠三種配色。底層傳輸由 [rclone](https://rclone.org/) 執行，支援單頁、分頁與上下雙窗格，方便瀏覽、複製、移動與同步檔案。
 
-**目前版本為 0.8.0（Android ARM64，需 Android 8 以上）。** 可直接覆蓋安裝 0.7.6，保留既有設定與連線。
+**目前版本為 0.8.4（Android ARM64，需 Android 8 以上）。** 可直接覆蓋安裝 0.8.0，保留既有設定與連線。
 
-## 0.8.0 更新重點
+## 0.8.4 更新重點
 
-- 改寫介面、操作說明與使用手冊，補清楚同步、略過與刪除的條件。
-- 本機與記憶卡重新命名改用系統操作，直接更改名稱；支援直接改名的遠端連線會使用伺服器功能。
-- 同一儲存空間內，移動到尚不存在的目的資料夾時，可直接移動整個資料夾，傳輸紀錄也會顯示整個資料夾的移動結果。
+- 修正手機、NAS 與記憶卡之間傳輸時，全形標點的名稱被多加「‛」的問題。
+- 修正結尾是句點或空格的資料夾傳到 NAS 後，顯示成短代號、反覆重傳，甚至在同步清理時被誤刪的問題。
+- 目的地無法直接保存的特殊字元，改用與 Mac SMB 相容的可還原字元儲存；傳回支援原名的位置時會還原。
+- 修正舊名稱時，請從保有完整原始資料的一端，先比對再完成「讓目的地和來源一模一樣」同步。這會依來源補上正確名稱，並刪除目的地獨有的項目；普通複製不會清理舊名稱。
+- 傳輸紀錄與報告新增「名稱已轉換」明細；不支援表情符號的記憶卡仍會略過相關項目並列出原因。
+- 加快傳輸後的清理，保留出錯後逐一確認多餘空資料夾的處理。
 
 <p align="center"><img src="docs/images/transfers-0.7.0.png" width="300" alt="傳輸紀錄：同步方式、來源、目的地與進度"><img src="docs/images/transfer-details-0.7.0.png" width="300" alt="傳輸詳細頁：新增、更新、不用傳、刪除與出錯的數字"></p>
 
@@ -46,7 +49,7 @@ Rclone Browser Next Mobile 是 [Rclone Browser Next](https://github.com/jason840
 
 ## 快速開始
 
-1. 從[發布頁](https://github.com/jason840709/RcloneBrowserNextMobile/releases/tag/v0.8.0)下載 APK 並安裝於 ARM64 手機。
+1. 從[發布頁](https://github.com/jason840709/RcloneBrowserNextMobile/releases/tag/v0.8.4)下載 APK 並安裝於 ARM64 手機。
 2. 首次開啟時點「允許檔案存取」授權讀寫本機檔案；開始傳輸時可授權顯示進度通知。
 3. 點左上角位置圖示，切換儲存空間、新增遠端連線或匯入 rclone 設定檔。
 4. 長按選取檔案即可複製、移動；在雙窗格可直接傳往另一側或執行同步。
@@ -59,7 +62,7 @@ App 被系統強制終止後不會自動續傳。由於重新貼上會略過同�
 
 - [使用手冊](docs/USER_GUIDE.zh-TW.md)：瀏覽、複製、移動、同步與連線設定。
 - [建置說明](docs/BUILD.md)：下載引擎、編譯與簽章方式。
-- [0.8.0 發布說明](docs/RELEASE_0.8.0.md)：更新內容與已知限制。
+- [0.8.4 發布說明](docs/RELEASE_0.8.4.md)：更新內容與已知限制。
 
 回報問題請附上 App 版本、Android 版本、連線類型與重現步驟，並留意勿貼出密碼、Token 或完整設定檔。
 

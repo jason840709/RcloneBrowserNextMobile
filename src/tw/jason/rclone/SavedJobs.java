@@ -13,12 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Transfers the user chose to keep for running again ("常用工作"). Each one stores what a transfer
- * record stores: source, destination, whether the source is a folder, and the kind (copy, move,
- * fill or mirror). Running one goes through the same checks and queue as a fresh transfer.
- * Stored in app-private storage next to the transfer history; paths only, no account data.
- */
+   
+                                                                                               
+                                                                                                
+                                                                                           
+                                                                                           
+   
 final class SavedJobs {
     private SavedJobs() {}
 
@@ -82,7 +82,7 @@ final class SavedJobs {
         try { write(c, jobs); } catch (IOException ignored) {}
     }
 
-    /** True when the same transfer is already saved, so the record menu can say so instead of saving twice. */
+                                                                                                               
     static synchronized boolean contains(Context c, String src, String dst, String kind) {
         for (Job j : list(c)) if (j.src.equals(src) && j.dst.equals(dst) && j.kind.equals(kind)) return true;
         return false;

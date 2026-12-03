@@ -32,7 +32,7 @@ import java.io.OutputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Settings screen. Values live in {@link Settings}; the file screen picks them up when it resumes. */
+                                                                                                       
 public class SettingsActivity extends Activity {
     private static final int IMPORT = 51, EXPORT = 52;
     private static final String PROJECT_PAGE = "https://github.com/jason840709/RcloneBrowserNextMobile";
@@ -47,7 +47,7 @@ public class SettingsActivity extends Activity {
     private Runnable hideSnack;
     private int insetTop, insetBottom;
 
-    // Rows whose text changes after the screen is built
+                                                        
     private TextView fileAccessState, notifyState, cacheState, engineState;
 
     @Override protected void attachBaseContext(Context base) {
@@ -127,7 +127,7 @@ public class SettingsActivity extends Activity {
         super.onBackPressed();
     }
 
-    // ============================================================================================
+                                                                                                   
 
     private void build() {
         list.removeAllViews();
@@ -161,7 +161,7 @@ public class SettingsActivity extends Activity {
         choiceRow("同時傳輸的檔案數", new String[]{"1 個", "2 個", "4 個（預設）", "8 個"}, indexOf(counts, Settings.transfers(this), 2),
                 i -> Settings.prefs(this).edit().putInt(Settings.TRANSFERS, counts[i]).apply(),
                 "調高可加快大量小檔案傳輸；若伺服器限制連線數可調低。");
-        // 0.7.0: checkers can be set, as in the desktop app. "自動" keeps the rule used up to 0.6.0.
+                                                                                                   
         final int[] checks = {0, 4, 8, 16, 32};
         choiceRow("同時比對的檔案數", new String[]{"自動（預設）", "4 個", "8 個", "16 個", "32 個"},
                 indexOf(checks, Settings.prefs(this).getInt(Settings.CHECKERS, 0), 0),
@@ -177,7 +177,6 @@ public class SettingsActivity extends Activity {
         switchRow("用行動數據傳輸前先詢問", "使用行動數據傳送遠端檔案前，先跳出提醒。",
                 Settings.askMobileData(this), on -> Settings.prefs(this).edit().putBoolean(Settings.ASK_MOBILE, on).apply());
         note("更改後自下一筆傳輸生效，不影響進行中的工作。");
-        actionRow("清理 0.7.1 重複檔案", "0.7.1 曾將含全形符號（如「？」「：」）的名稱多存一份含「‛」的檔案。此工具可找出並刪除重複檔，保留原檔。", this::cleanDuplicates);
 
         section("連線設定檔");
         actionRow("匯入 rclone 設定檔", "匯入設定檔，會取代現有連線。", this::startImport);
@@ -221,8 +220,8 @@ public class SettingsActivity extends Activity {
         });
     }
 
-    // ============================================================================================
-    // Row builders
+                                                                                                   
+                   
 
     interface IntPick { void pick(int i); }
     interface Toggle { void set(boolean on); }
@@ -252,7 +251,7 @@ public class SettingsActivity extends Activity {
         return r;
     }
 
-    /** Title on top, control underneath (colour swatches, segmented choices). */
+                                                                                 
     private LinearLayout verticalRow(String title) {
         LinearLayout r = baseRow(title);
         r.setBackground(null);
@@ -323,46 +322,7 @@ public class SettingsActivity extends Activity {
         });
     }
 
-    /** 0.7.0: comparison method; the chooser is shared with the sync sheet and the transfer detail page. */
-    /** 0.7.2: finds 0.7.1's duplicates under the local destinations of past transfers, then deletes them after confirmation. */
-    private void cleanDuplicates() {
-        final java.util.List<File> roots = DuplicateCleanup.roots(this);
-        if (roots.isEmpty()) { message("傳輸紀錄中沒有本機或記憶卡的目的地資料夾可供檢查。"); return; }
-        LinearLayout box = Ui.column(this);
-        final TextView count = Ui.text(this, "正在檢查…", 14.5f, Ui.muted);
-        box.addView(new TransferUi.Ring(this, Ui.primary), new LinearLayout.LayoutParams(Ui.dp(28), Ui.dp(28)));
-        ((TransferUi.Ring) box.getChildAt(0)).setFraction(-1);
-        box.addView(count);
-        final Overlay.Dialog wait = overlay.new Dialog("正在找重複的檔案", null).view(box);
-        final java.util.concurrent.Future<?>[] task = new java.util.concurrent.Future<?>[1];
-        wait.action("停止", Ui.ButtonStyle.TEXT, () -> { if (task[0] != null) task[0].cancel(true); });
-        wait.cancelable = false;
-        wait.show();
-        task[0] = worker.submit(() -> {
-            DuplicateCleanup.Result r = DuplicateCleanup.scan(roots, n -> handler.post(() -> count.setText("已檢查 " + MainActivity.count(n) + " 項")));
-            if (Thread.currentThread().isInterrupted()) { handler.post(wait::dismiss); return; }
-            handler.post(() -> { wait.dismiss(); showDuplicates(roots, r); });
-        });
-    }
-
-    private void showDuplicates(java.util.List<File> roots, DuplicateCleanup.Result r) {
-        StringBuilder where = new StringBuilder();
-        for (File f : roots) where.append(where.length() > 0 ? "、" : "").append("「").append(Storage.label(this, f.getAbsolutePath())).append("」");
-        String later = r.withoutOriginal.isEmpty() ? "" : "\n\n另有 " + MainActivity.count(r.withoutOriginal.size()) + " 項旁找不到原名檔案，暫不刪除；請先用「讓目的地和來源一模一樣」同步補齊原檔後再清理。";
-        if (r.duplicates.isEmpty()) { message("在" + where + "沒有找到可以刪除的重複項目。" + later); return; }
-        StringBuilder ex = new StringBuilder();
-        for (int i = 0; i < Math.min(3, r.duplicates.size()); i++) ex.append("\n・").append(r.duplicates.get(i).getName());
-        String what = (r.folders > 0 ? MainActivity.count(r.folders) + " 個重複資料夾" : "") + (r.folders > 0 && r.files > 0 ? "、" : "") + (r.files > 0 ? MainActivity.count(r.files) + " 個重複檔案" : "");
-        String body = "在" + where + "找到 " + what + "（原名檔案皆在）。例如：" + ex
-                + "\n\n只會刪除多出的重複檔（無法復原），不影響原檔與遠端來源。" + later;
-        overlay.new Dialog("刪除 0.7.1 重複項目？", body)
-                .action("取消", Ui.ButtonStyle.TEXT, null)
-                .action("刪除 " + MainActivity.count(r.duplicates.size()) + " 項", Ui.ButtonStyle.DANGER, () -> worker.submit(() -> {
-                    long n = DuplicateCleanup.delete(r.duplicates);
-                    handler.post(() -> snack("已刪除 " + MainActivity.count(n) + " 個重複項目"));
-                })).show();
-    }
-
+                                                                                                            
     private void compareRow() {
         LinearLayout r = baseRow("比對方式");
         final TextView value = subtitle(r, Settings.compareName(Settings.compare(this)));
@@ -434,7 +394,7 @@ public class SettingsActivity extends Activity {
         r.addView(seg, lp);
     }
 
-    /** Colour families from the desktop app: purple, blue, green. */
+                                                                     
     private void accentRow() {
         LinearLayout r = verticalRow("配色");
         LinearLayout swatches = Ui.row(this);
@@ -483,7 +443,7 @@ public class SettingsActivity extends Activity {
         return fallback;
     }
 
-    /** Material-style switch: a pill track with a thumb that grows when on. */
+                                                                               
     private static final class Switch extends View {
         boolean on;
         private float pos;
@@ -527,8 +487,8 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    // ============================================================================================
-    // Actions
+                                                                                                   
+              
 
     private void startImport() {
         if (TransferService.busy()) { message("請等傳輸完成後再匯入設定檔。"); return; }

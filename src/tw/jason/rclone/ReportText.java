@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 
-/** Streams complete UTF-8 lines within a byte budget, reserving room for a truthful footer. */
+                                                                                               
 public final class ReportText {
     public static final long MAX_BYTES = 100_000_000L;
     private static final int FOOTER_BYTES = 1024, LINE_CHARS = 16384;
@@ -51,7 +51,7 @@ public final class ReportText {
         shortened = false;
     }
 
-    /** JSON is written as a whole block so the byte limit never leaves half a JSON document. */
+                                                                                                
     public void block(String text) throws IOException {
         if (finished) throw new IllegalStateException("Report already finished");
         if (pending.length() > 0) flushLine();

@@ -10,13 +10,13 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** A process-owning queue; Activity recreation does not cancel transfers. */
+                                                                             
 public final class TransferService extends Service {
     private static final Object LOCK=new Object();
     private static final ArrayDeque<Job> QUEUE=new ArrayDeque<>();
     private static final ArrayList<JSONObject> HISTORY=new ArrayList<>();
     private static volatile String status="沒有進行中的傳輸";
-    /** rclone's latest statistics for the running job (null until the first report), shown in the transfer sheet. */
+                                                                                                                     
     private static volatile JSONObject liveStats;
     private static Job active;
     private static java.lang.Process process;
@@ -31,25 +31,25 @@ public final class TransferService extends Service {
     private Job ownedJob;
     private PowerManager.WakeLock wakeLock;
     private long lastNotice;
-    /** Record kinds. "fill" is the folder copy that the sync sheet calls "only fill in missing files". */
+                                                                                                          
     public static final String COPY="copy", MOVE="move", MIRROR="mirror", FILL="fill";
-    /** Finished records kept; waiting and running ones are never trimmed. */
+                                                                             
     private static final int HISTORY_LIMIT=50;
     private static final class Job {
         final String id=UUID.randomUUID().toString(),src,dst,kind;
         final boolean directory,move,sync;
         final long created=System.currentTimeMillis();
-        /** Wall-clock start and end; 0 until then. */
+                                                      
         volatile long started, ended;
         volatile boolean cancelled;
-        /** What rclone did, file by file (0.7.0). */
+                                                     
         final TransferReport report=new TransferReport();
-        /** Settings this job runs with, fixed when it starts; -1 until then. */
+                                                                                
         int compare=-1, transfers, checkers;
-        /** Set when the destination did not keep a copied file's modification time (see timeCheck). */
+                                                                                                       
         JSONObject timeNotKept;
         Job(String s,String d,boolean dir,boolean m,boolean sy,String k) {src=s;dst=d;directory=dir;move=m;sync=sy;kind=k;}
-        /** Last path part; at the top of a connection ("nas:") the connection name, which used to come out empty. */
+                                                                                                                     
         String name() {
             String s=src.replaceAll("/+$",""); int i=Math.max(s.lastIndexOf('/'),s.lastIndexOf(':'));
             String n=s.substring(i+1);
@@ -62,7 +62,7 @@ public final class TransferService extends Service {
         String invalid=Rclone.validateTransfer(src,dst);
         if(invalid!=null) throw new IllegalArgumentException(invalid);
     }
-    /** A rename must not invalidate paths held by a running or queued transfer. */
+                                                                                   
     static boolean pathInUse(String path) {
         synchronized (LOCK) {
             if (active != null && (Rclone.validateTransfer(path, active.src) != null || Rclone.validateTransfer(path, active.dst) != null)) return true;
@@ -83,7 +83,7 @@ public final class TransferService extends Service {
     public static String enqueue(Context context,String src,String dst,boolean directory,boolean move,boolean sync) {
         return enqueue(context,src,dst,directory,move,sync,sync?MIRROR:move?MOVE:COPY);
     }
-    /** kind only labels the record (see FILL); the rclone command still follows directory, move and sync. */
+                                                                                                             
     public static String enqueue(Context context,String src,String dst,boolean directory,boolean move,boolean sync,String kind) {
         validateTransfer(src,dst,directory);
         if(sync && (!directory || move)) throw new IllegalArgumentException("同步需要選擇資料夾");
@@ -101,7 +101,7 @@ public final class TransferService extends Service {
         }
         return job.id;
     }
-    /** Cancels one job: a waiting one leaves the queue untouched otherwise; a running one stops its rclone process. */
+                                                                                                                       
     public static boolean cancel(String id) {
         synchronized(LOCK) {
             for(Iterator<Job> it=QUEUE.iterator();it.hasNext();) {
@@ -119,7 +119,7 @@ public final class TransferService extends Service {
             return false;
         }
     }
-    /** Running and waiting jobs, running first: id, name, operation, kind, state, cancelling. */
+                                                                                                 
     public static JSONArray queue() {
         JSONArray rows=new JSONArray();
         synchronized(LOCK) {
@@ -134,11 +134,11 @@ public final class TransferService extends Service {
         return new JSONObject().put("id",job.id).put("name",job.name()).put("operation",job.verb()).put("kind",job.kind)
             .put("src",job.src).put("dst",job.dst).put("directory",job.directory).put("created",job.created).put("started",job.started);
     }
-    /**
-     * Everything the detail page shows for one job: the record fields, "summary" (counts), "lists" (the
-     * first {@link TransferReport#KEEP} paths of each group) and, while it runs, "stats" and "transferring".
-     * Finished jobs read the details file; records from before 0.7.0 have none and return the record alone.
-     */
+       
+                                                                                                        
+                                                                                                             
+                                                                                                            
+       
     public static JSONObject details(Context c,String id) {
         synchronized(LOCK) {
             loadHistory(c);
@@ -166,11 +166,11 @@ public final class TransferService extends Service {
             return null;
         }
     }
-    /** Counts of the running job, for its card in the list; null if it is not running. */
+                                                                                          
     public static JSONObject liveSummary(String id) {
         synchronized(LOCK) { return active!=null && active.id.equals(id) ? active.report.summary() : null; }
     }
-    /** Deletes finished records (done, failed, cancelled, interrupted). Waiting and running ones stay. Returns the count removed. */
+                                                                                                                                     
     public static int clearFinished(Context context) {
         synchronized(LOCK) {
             loadHistory(context);
@@ -183,7 +183,7 @@ public final class TransferService extends Service {
             return before-HISTORY.size();
         }
     }
-    /** Deletes one finished record; waiting and running records cannot be removed this way. */
+                                                                                               
     public static boolean removeRecord(Context context,String id) {
         synchronized(LOCK) {
             loadHistory(context);
@@ -207,7 +207,7 @@ public final class TransferService extends Service {
             status="已取消";
         }
     }
-    /** Latest statistics of the running job: bytes, totalBytes, transfers, totalTransfers, checks, listed, deletes, errors, elapsedTime, eta. */
+                                                                                                                                                 
     public static JSONObject liveStats() { return liveStats; }
     public static boolean busy() { synchronized(LOCK) { return active!=null || !QUEUE.isEmpty(); } }
     public static String status() { synchronized(LOCK) { return status+(QUEUE.isEmpty()?"":" · 等待 "+QUEUE.size()+" 項"); } }
@@ -254,7 +254,7 @@ public final class TransferService extends Service {
             }
         } finally {
             if(wakeLock.isHeld()) wakeLock.release();
-            // Serialize final stop with enqueue/start to avoid stopping a newly queued job.
+                                                                                            
             new Handler(Looper.getMainLooper()).post(() -> {
                 synchronized(LOCK) {
                     if(instance==this && !workerRunning && QUEUE.isEmpty() && active==null) {
@@ -268,20 +268,34 @@ public final class TransferService extends Service {
         java.lang.Process owned=null;
         long transferred=-1;
         try {
-            // 0.7.4: a single file whose name a memory card cannot keep is not copied (the card would shorten the name).
-            List<String> cardFilters=Settings.cardNameFilters(job.dst);
-            // Names already stored on the same volume need no conversion/filtering. Filters would
-            // disable rclone's DirMove and turn a single directory move into a recursive transfer.
-            if (sameVolumeMove(job) && (!Settings.cardRefuses(nameOf(job.dst)) || cardFilters.isEmpty())) cardFilters=Collections.emptyList();
-            if(!job.directory && !cardFilters.isEmpty() && Settings.cardRefuses(nameOf(job.dst))) {
-                job.report.skipped(nameOf(job.src),Settings.CARD_REFUSES);
-                synchronized(LOCK) {
-                    job.ended=System.currentTimeMillis();
-                    saveDetails(this,job);
-                    status="記憶卡不支援此名稱，已略過 · "+job.name();
-                    record(this,job,"失敗（記憶卡不支援此名稱）");
+            NamePolicy.Plan plan=NamePolicy.plan(this,job.src,job.dst);
+            boolean sameVolMove=sameVolumeMove(job);
+            List<String> xfmArgs=sameVolMove ? Collections.emptyList() : plan.transformArgs();
+            List<String> exclArgs=sameVolMove ? Collections.emptyList() : plan.excludeArgs();
+            job.report.setNamePolicy(plan);
+
+                                                                                                                
+            String effectiveDst=job.dst;
+            String origSingleName=nameOf(job.src);
+            String dstSingleName=nameOf(job.dst);
+            if(!job.directory) {
+                if(!exclArgs.isEmpty() && Settings.hasWideChars(origSingleName)) {
+                    job.report.skipped(origSingleName,Settings.CARD_REFUSES_WIDE+" 名稱裡的特殊字元："+TransferReport.unusual(origSingleName)+"。");
+                    synchronized(LOCK) {
+                        job.ended=System.currentTimeMillis();
+                        saveDetails(this,job);
+                        status="目的地不支援此名稱，已略過 · "+job.name();
+                        record(this,job,"失敗（目的地不支援此名稱）");
+                    }
+                    return;
                 }
-                return;
+                if(!sameVolMove && plan.hasTransform()) {
+                    String mapped=plan.transformSegment(dstSingleName);
+                    if(!mapped.equals(dstSingleName)) {
+                        int cut=job.dst.length()-dstSingleName.length();
+                        effectiveDst=job.dst.substring(0,cut)+mapped;
+                    }
+                }
             }
             ArrayList<String> args=new ArrayList<>();
             args.add(job.sync?"sync":job.move?(job.directory?"move":"moveto"):(job.directory?"copy":"copyto"));
@@ -290,28 +304,31 @@ public final class TransferService extends Service {
             if(!job.sync) args.add("--ignore-existing");
             else {
                 args.add("--delete-after");
-                // 0.7.0: how "make identical" decides that a file present on both sides needs copying again.
+                                                                                                             
                 args.addAll(compareArgs(job));
             }
-            // Values come from the user's settings; the defaults equal the fixed values used up to 0.3.0
-            // (4 transfers, 8 checkers, no bandwidth limit, 15 s connect and 60 s idle timeouts).
-            // 0.7.0: INFO level ("-v") reports each file copied, replaced, moved or deleted, and "--combined -"
-            // prints one line per file with the comparison result; TransferReport reads both.
+                                                                                                         
+                                                                                                  
+                                                                                                                
+                                                                                              
             Collections.addAll(args,"--transfers",String.valueOf(job.transfers),"--checkers",String.valueOf(job.checkers),"--stats","1s","--stats-one-line","--use-json-log","--stats-log-level","NOTICE","-v","--combined","-","--retries","1","--low-level-retries","3","--contimeout",Settings.connectTimeout(this),"--timeout",Settings.idleTimeout(this));
             int bandwidth=Settings.bandwidthMB(this);
             if(bandwidth>0) Collections.addAll(args,"--bwlimit",bandwidth+"M");
-            if(job.directory && !cardFilters.isEmpty()) { args.addAll(cardFilters); job.report.cardNamesLeftOut(); }
-            Collections.addAll(args,"--",job.src,job.dst);
+            if(job.directory && !exclArgs.isEmpty()) { args.addAll(exclArgs); job.report.cardNamesLeftOut(); }
+            if(job.directory && !xfmArgs.isEmpty()) args.addAll(xfmArgs);
+            Collections.addAll(args,"--",plan.rcloneSrc(job.src),plan.rcloneDst(effectiveDst));
             synchronized(LOCK) {
                 if(job.cancelled || destroyed) {record(this,job,"已取消"); return;}
                 owned=Rclone.start(this,args); process=owned;
             }
             updateNotice();
-            long lastSaved=SystemClock.elapsedRealtime();
-            // 0.7.2: for "make identical", every destination-only path goes to a list file, and the folders that
-            // exist in the source are noted, so the deletions rclone skips after single-file errors can still be done.
+            long lastSaved=SystemClock.elapsedRealtime(), phaseStart=lastSaved;
+                                                                                                                 
+                                                                                                                       
             File onlyDstList=job.sync ? new File(getCacheDir(),"only-dst-"+job.id.replaceAll("[^A-Za-z0-9-]","")+".txt") : null;
             HashSet<String> sourceDirs=new HashSet<>();
+                                                                                                                 
+            HashMap<String,Integer> destFiles=new HashMap<>();
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(owned.getInputStream(),StandardCharsets.UTF_8));
                 Writer listOut=onlyDstList==null ? null : new BufferedWriter(new OutputStreamWriter(new FileOutputStream(onlyDstList),StandardCharsets.UTF_8))) {
                 String line;
@@ -320,9 +337,14 @@ public final class TransferService extends Service {
                     if(listOut!=null && line.length()>2 && line.charAt(1)==' ') {
                         char k=line.charAt(0);
                         if(k=='-') { listOut.write(line,2,line.length()-2); listOut.write('\n'); }
-                        else if(k=='=' || k=='+' || k=='*' || k=='!') for(String d=parentOf(line.substring(2));!d.isEmpty() && sourceDirs.add(d);d=parentOf(d)) {}
+                        else if(k=='=' || k=='+' || k=='*' || k=='!') {
+                            String rel=NamePolicy.fromStandardPath(line.substring(2));
+                            if(k=='+' || k=='!') rel=plan.transformPath(rel);
+                            for(String d=parentOf(rel);!d.isEmpty() && sourceDirs.add(d);d=parentOf(d)) {}
+                            if(k=='=' || k=='*') destFiles.merge(parentOf(rel),1,Integer::sum);
+                        }
                     }
-                    // Engine error text is only shown cleaned (see TransferReport); the notification never has it.
+                                                                                                                   
                     JSONObject before=job.report.stats();
                     job.report.read(line);
                     JSONObject stats=job.report.stats();
@@ -331,21 +353,28 @@ public final class TransferService extends Service {
                         long bytes=stats.optLong("bytes"), total=stats.optLong("totalBytes");
                         double speed=stats.optDouble("speed",0);
                         liveStats=stats;
-                        // Before anything needs copying (a large sync first lists and compares), say how far the comparison is.
+                                                                                                                                
                         if(total>0 || bytes>0) status=job.verb()+"中 · "+format(bytes)+(total>0?" / "+format(total):"")+" · "+format((long)speed)+"/秒";
                         else status=job.verb()+"中 · 已比對 "+String.format(Locale.US,"%,d",stats.optLong("checks"))+" 項";
                     }
                     long now=SystemClock.elapsedRealtime();
-                    // Keep the counts on disk every 10 s, so a job the system stops still shows what it did.
+                                                                                                             
                     if(now-lastSaved>10000) { lastSaved=now; synchronized(LOCK) { putResult(job); save(this); } }
                     updateNotice();
                 }
             }
             int exit=owned.waitFor();
-            if(exit!=0 && !job.cancelled && job.sync && job.directory) cleanUpAnyway(job,onlyDstList,sourceDirs);
+            job.report.phase("rclone",SystemClock.elapsedRealtime()-phaseStart);
+            if(!job.directory && exit==0 && !effectiveDst.equals(job.dst)) {
+                String dstLeaf=nameOf(effectiveDst);
+                job.report.converted(origSingleName,dstLeaf,NamePolicy.describeConversion(origSingleName,dstLeaf));
+            }
+            if(exit!=0 && !job.cancelled && job.sync && job.directory) cleanUpAnyway(job,plan,onlyDstList,sourceDirs,destFiles);
             if(onlyDstList!=null) onlyDstList.delete();
-            if(job.directory && !cardFilters.isEmpty() && !job.cancelled) listCardRefused(job);
-            if(exit==0 && !job.cancelled) job.timeNotKept=timeCheck(job);
+            long t0=SystemClock.elapsedRealtime();
+            if(job.directory && !exclArgs.isEmpty() && !job.cancelled) { listCardRefused(job,plan); job.report.phase("cardNames",SystemClock.elapsedRealtime()-t0); }
+            t0=SystemClock.elapsedRealtime();
+            if(exit==0 && !job.cancelled) { job.timeNotKept=timeCheck(job,plan); job.report.phase("timeCheck",SystemClock.elapsedRealtime()-t0); }
             synchronized(LOCK) {
                 job.ended=System.currentTimeMillis();
                 saveDetails(this,job);
@@ -371,27 +400,31 @@ public final class TransferService extends Service {
         return p.substring(i+1);
     }
 
-    /** File deletion requires a complete comparison; empty directories use their own positive absence check. */
-    private void cleanUpAnyway(Job job,File list,Set<String> sourceDirs) {
+                                                                                                                
+    private void cleanUpAnyway(Job job,NamePolicy.Plan plan,File list,Set<String> sourceDirs,Map<String,Integer> destFiles) {
         java.lang.Process p=null;
         boolean filesAllowed=job.report.canCleanAnyway();
+        long t0=SystemClock.elapsedRealtime();
         try {
             if(filesAllowed && list!=null && list.isFile() && list.length()>0) {
                 status="正在刪除目的地多出的檔案 · "+job.name();
                 updateNotice();
                 ArrayList<String> args=new ArrayList<>();
-                Collections.addAll(args,"delete","--files-from-raw",list.getAbsolutePath(),"--use-json-log","-v","--stats","0","--retries","1","--low-level-retries","3","--contimeout",Settings.connectTimeout(this),"--timeout",Settings.idleTimeout(this),"--",job.dst);
+                Collections.addAll(args,"delete","--files-from-raw",list.getAbsolutePath(),"--use-json-log","-v","--stats","0","--retries","1","--low-level-retries","3","--contimeout",Settings.connectTimeout(this),"--timeout",Settings.idleTimeout(this),"--",plan.rcloneDst(job.dst));
                 synchronized(LOCK) { if(job.cancelled) return; p=Rclone.start(this,args); process=p; }
                 try(BufferedReader r=new BufferedReader(new InputStreamReader(p.getInputStream(),StandardCharsets.UTF_8))) {
                     String line;
                     while((line=r.readLine())!=null) { if(job.cancelled) p.destroyForcibly(); else job.report.read(line); }
                 }
                 filesAllowed=p.waitFor()==0;
+                job.report.phase("delete",SystemClock.elapsedRealtime()-t0);
             }
             if(job.cancelled) return;
             status="正在清理目的地多出的空資料夾 · "+job.name();
             updateNotice();
-            SyncDirectoryCleanup.Result cleaned=SyncDirectoryCleanup.run(this,job.src,job.dst,sourceDirs,()->job.cancelled || destroyed);
+            long t1=SystemClock.elapsedRealtime();
+            SyncDirectoryCleanup.Result cleaned=SyncDirectoryCleanup.run(this,job.src,job.dst,sourceDirs,destFiles,plan,()->job.cancelled || destroyed);
+            job.report.phase("folders",SystemClock.elapsedRealtime()-t1);
             if(filesAllowed) job.report.cleanedAnyway(cleaned.removed,cleaned.checked,cleaned.kept);
             else job.report.directoriesCleaned(cleaned.removed,cleaned.checked,cleaned.kept);
             job.report.directoryAudit(cleaned);
@@ -401,79 +434,71 @@ public final class TransferService extends Service {
         } finally { if(p!=null && p.isAlive()) p.destroyForcibly(); }
     }
 
-    /** Every folder under a local folder, as paths relative to it; symbolic links are not followed. */
-    static TreeSet<String> localDirs(File root) {
-        final TreeSet<String> out=new TreeSet<>();
-        final java.nio.file.Path base=root.toPath();
-        try {
-            java.nio.file.Files.walkFileTree(base,new java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
-                @Override public java.nio.file.FileVisitResult preVisitDirectory(java.nio.file.Path d,java.nio.file.attribute.BasicFileAttributes a) {
-                    if(!d.equals(base)) out.add(base.relativize(d).toString());
-                    return java.nio.file.FileVisitResult.CONTINUE;
-                }
-                @Override public java.nio.file.FileVisitResult visitFileFailed(java.nio.file.Path f,IOException e) { return java.nio.file.FileVisitResult.CONTINUE; }
-            });
-        } catch(IOException e) { return null; }
-        return out;
-    }
-    /**
-     * 0.7.4. The names this transfer left out because a memory card cannot keep them (Settings.cardNameFilters):
-     * rclone does not report filtered names, so the top level of the source is listed once (one folder listing,
-     * cheap even on a NAS) and the names there that end in a period or space are listed. Deeper ones are left out
-     * the same way; the detail page says they are not listed one by one.
-     */
-    private void listCardRefused(Job job) {
-        Rclone.Result r=Rclone.run(this,120,"lsf","--max-depth","1","--contimeout",Settings.connectTimeout(this),"--timeout",Settings.idleTimeout(this),"--",job.src);
+       
+                                                                                                                
+       
+    private void listCardRefused(Job job, NamePolicy.Plan plan) {
+        if(!plan.refusesWideChars()) return;
+        Rclone.Result r=Rclone.run(this,120,"lsf","--max-depth","1","--contimeout",Settings.connectTimeout(this),"--timeout",Settings.idleTimeout(this),"--",plan.rcloneSrc(job.src));
         if(r.code!=0) return;
-        for(String line:r.out.split("\n")) {
+        for(String rawLine:r.out.split("\n")) {
+            String line=NamePolicy.fromStandardPath(rawLine);
             String name=line.endsWith("/") ? line.substring(0,line.length()-1) : line;
-            if(!name.isEmpty() && Settings.cardRefuses(name)) job.report.skipped(line,Settings.CARD_REFUSES);
+            if(name.isEmpty()) continue;
+            if(Settings.hasWideChars(name)) job.report.skipped(line,Settings.CARD_REFUSES_WIDE+" 名稱裡的特殊字元："+TransferReport.unusual(name)+"。");
         }
     }
 
-    /** Comparison flags and time tolerance for "make identical" with the method fixed when the job started. */
+                                                                                                               
     private List<String> compareArgs(Job job) {
         List<String> a=Settings.compareFlags(job.compare);
         String window=Settings.modifyWindow(job.src,job.dst);
         if(window!=null) { a.add("--modify-window"); a.add(window); }
         return a;
     }
-    /**
-     * After a folder sync that copied files: would the next "make identical" sync copy the first of them
-     * again? A one-file dry run with the same comparison answers that. Yes means the destination did not
-     * keep the modification time (or keeps it less precisely than the source), and every unchanged file
-     * would be copied again each time; the detail page then suggests comparing by size.
-     * Returns {path, src, dst} with both times, or null when the time was kept or the check could not run.
-     */
-    private JSONObject timeCheck(Job job) {
+       
+                                                                                                         
+                                                                                                         
+                                                                                                        
+                                                                                        
+                                                                                                           
+       
+    private JSONObject timeCheck(Job job, NamePolicy.Plan plan) {
         if(!job.directory || !(job.sync || FILL.equals(job.kind))) return null;
-        String path=job.report.firstCopied();
-        return path==null ? null : timeNotKept(this,job.src,job.dst,path,job.compare);
+        String srcRel=job.report.firstCopied();
+        if(srcRel==null) return null;
+        String dstRel=job.report.firstCopiedDst();
+        return timeNotKept(this,job.src,job.dst,srcRel,dstRel,job.compare,plan);
     }
-    /** Public for the tests: the check itself, for one file under two folders. */
+                                                                                  
     public static JSONObject timeNotKept(Context c,String src,String dst,String path,int compare) {
-        String s=join(src,path), d=join(dst,path);
+        return timeNotKept(c,src,dst,path,path,compare,null);
+    }
+    private static JSONObject timeNotKept(Context c,String src,String dst,String srcRel,String dstRel,int compare,NamePolicy.Plan plan) {
+        String s=join(src,srcRel), d=join(dst,dstRel);
+        String rs=plan!=null ? plan.rcloneSrc(s) : NamePolicy.toStandardPathIfRaw(c,s);
+        String rd=plan!=null ? plan.rcloneDst(d) : NamePolicy.toStandardPathIfRaw(c,d);
         ArrayList<String> args=new ArrayList<>();
         Collections.addAll(args,"copyto","--dry-run","--use-json-log","-v","--stats","0","--retries","1","--contimeout",Settings.connectTimeout(c),"--timeout",Settings.idleTimeout(c));
         args.addAll(Settings.compareFlags(compare));
         String window=Settings.modifyWindow(src,dst);
         if(window!=null) { args.add("--modify-window"); args.add(window); }
-        Collections.addAll(args,"--",s,d);
+        Collections.addAll(args,"--",rs,rd);
         Rclone.Result r=Rclone.run(c,60,args.toArray(new String[0]));
         if(r.code!=0 || !r.err.contains("\"skipped\":\"copy\"")) return null;
         try {
-            return new JSONObject().put("path",path).put("src",modTime(c,s)).put("dst",modTime(c,d)).put("compare",compare);
+            return new JSONObject().put("path",srcRel).put("src",modTime(c,rs)).put("dst",modTime(c,rd)).put("compare",compare);
         } catch(JSONException e) { return null; }
     }
-    private static String modTime(Context c,String path) {
-        Rclone.Result r=Rclone.run(c,30,"lsjson","--stat","--",path);
+    private static String modTime(Context c,String rclonePath) {
+        Rclone.Result r=Rclone.run(c,30,"lsjson","--stat","--",rclonePath);
         try { return r.code==0 ? new JSONObject(r.out).optString("ModTime") : ""; } catch(JSONException e) { return ""; }
     }
     static String join(String base,String rel) {
         return base.endsWith("/") || base.endsWith(":") ? base+rel : base+"/"+rel;
     }
     private static File detailsFile(Context c,String id) { return new File(new File(c.getFilesDir(),"transfer-details"),id.replaceAll("[^A-Za-z0-9-]","")+".json"); }
-    /** File lists go to their own file, so the history stays small; the record keeps the counts. */
+                                                                                                    
     private static void saveDetails(Context c,Job job) {
         File f=detailsFile(c,job.id);
         f.getParentFile().mkdirs();
@@ -483,7 +508,7 @@ public final class TransferService extends Service {
             out=file.startWrite(); out.write(d.toString().getBytes(StandardCharsets.UTF_8)); file.finishWrite(out);
         } catch(IOException e) { if(out!=null) file.failWrite(out); }
     }
-    /** Counts, settings and times of a job into its history record (caller holds LOCK). */
+                                                                                           
     private static void putResult(Job job) {
         for(JSONObject row:HISTORY) if(row.optString("id").equals(job.id)) {
             try {
@@ -520,7 +545,7 @@ public final class TransferService extends Service {
         synchronized(LOCK) {
             destroyed=true;
             if(instance==this) {
-                // A queued start may already be scheduled. Never discard its jobs during idle shutdown.
+                                                                                                        
                 if(ownedJob!=null && active==ownedJob) {
                     active.cancelled=true; record(this,active,"已中斷");
                     if(process!=null) process.destroyForcibly();
@@ -549,8 +574,8 @@ public final class TransferService extends Service {
             JSONObject row=null;
             for(JSONObject item:HISTORY) if(item.optString("id").equals(job.id)) {row=item;break;}
             if(row==null) {
-                // Source and destination are kept so a record can be run again or saved as a reusable job.
-                // They are paths only; engine error text, which may hold tokens, is still never stored.
+                                                                                                           
+                                                                                                        
                 row=new JSONObject();row.put("id",job.id);row.put("name",job.name());row.put("operation",job.verb());
                 row.put("kind",job.kind);row.put("src",job.src);row.put("dst",job.dst);row.put("directory",job.directory);
                 row.put("created",job.created);

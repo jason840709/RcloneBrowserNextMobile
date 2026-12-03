@@ -34,7 +34,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 
-/** One browsing window: header (location, path, search, menu), a progress line and the file list. */
+                                                                                                     
 final class PaneView extends LinearLayout {
 
     interface Host {
@@ -59,7 +59,7 @@ final class PaneView extends LinearLayout {
     final int index;
     private final Host host;
 
-    // State
+            
     String path = FileOps.PHONE;
     List<FileOps.Entry> entries = new ArrayList<>();
     final LinkedHashSet<String> selected = new LinkedHashSet<>();
@@ -70,7 +70,7 @@ final class PaneView extends LinearLayout {
     boolean searching;
     private final HashMap<String, int[]> scrollMemory = new HashMap<>();
 
-    // Views
+            
     private final FrameLayout header;
     private final LinearLayout normalBar, searchBar, selectBar;
     private final FrameLayout locTile;
@@ -110,7 +110,7 @@ final class PaneView extends LinearLayout {
         header.setBackgroundColor(headerColor);
         header.setOnClickListener(v -> host.activate(this));
 
-        // Normal header: location tile, path, search, more
+                                                           
         normalBar = Ui.row(c);
         normalBar.setPadding(Ui.dp(8), 0, Ui.dp(4), 0);
         locTile = new FrameLayout(c);
@@ -135,7 +135,7 @@ final class PaneView extends LinearLayout {
         normalBar.addView(Ui.iconButton(c, R.drawable.ic_more, "更多選項", Ui.muted, v -> { host.activate(this); host.showMenu(this, v); }));
         header.addView(normalBar, new FrameLayout.LayoutParams(-1, Ui.dp(56), Gravity.BOTTOM));
 
-        // Search header: a rounded field
+                                         
         searchBar = Ui.row(c);
         searchBar.setPadding(Ui.dp(8), Ui.dp(6), Ui.dp(8), Ui.dp(6));
         LinearLayout pill = Ui.row(c);
@@ -169,7 +169,7 @@ final class PaneView extends LinearLayout {
         searchBar.addView(pill, new LayoutParams(-1, -1));
         header.addView(searchBar, new FrameLayout.LayoutParams(-1, Ui.dp(56), Gravity.BOTTOM));
 
-        // Selection header
+                           
         selectBar = Ui.row(c);
         selectBar.setPadding(Ui.dp(4), 0, Ui.dp(4), 0);
         selectBar.addView(Ui.iconButton(c, R.drawable.ic_close, "取消選取", Ui.onPrimaryContainer, v -> clearSelection()));
@@ -229,8 +229,8 @@ final class PaneView extends LinearLayout {
         stateView.setVisibility(GONE);
         body.addView(stateView, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
-        // Loading cover: appears only when a folder takes a moment, so quick folders never flash it.
-        // It also blocks taps on the old list, which is dimmed behind it.
+                                                                                                     
+                                                                          
         loadingView = new FrameLayout(c);
         loadingView.setClickable(true);
         loadingView.setVisibility(GONE);
@@ -273,7 +273,7 @@ final class PaneView extends LinearLayout {
         return false;
     }
 
-    // ---- Layout hooks -------------------------------------------------------------------------
+                                                                                                  
 
     void setTopInset(int inset) {
         if (inset == topInset && header.getLayoutParams().height == Ui.dp(56) + inset) return;
@@ -287,7 +287,7 @@ final class PaneView extends LinearLayout {
         stateView.setPadding(Ui.dp(32), Ui.dp(40), Ui.dp(32), px + Ui.dp(24));
     }
 
-    /** In split view the active window gets a tinted header; elsewhere the header matches the list. */
+                                                                                                       
     void setActiveLook(boolean active, boolean highlight) {
         boolean changed = this.active != active || this.highlight != highlight;
         this.active = active;
@@ -316,9 +316,9 @@ final class PaneView extends LinearLayout {
 
     View anchorForMenu() { return normalBar.getChildAt(normalBar.getChildCount() - 1); }
 
-    // ---- Data ---------------------------------------------------------------------------------
+                                                                                                  
 
-    /** Shows a freshly loaded folder. direction: +1 deeper, -1 up, 0 same folder. */
+                                                                                     
     void showEntries(String newPath, List<FileOps.Entry> items, int direction) {
         boolean moved = !newPath.equals(path);
         if (moved) rememberScroll();
@@ -331,7 +331,7 @@ final class PaneView extends LinearLayout {
             selected.clear();
             if (searching) endSearch();
         } else {
-            // Keep selection for items that still exist after a refresh.
+                                                                         
             LinkedHashSet<String> still = new LinkedHashSet<>();
             for (FileOps.Entry e : items) if (selected.contains(e.path)) still.add(e.path);
             selected.retainAll(still);
@@ -339,7 +339,7 @@ final class PaneView extends LinearLayout {
         refresh();
         if (moved) {
             int[] mem = scrollMemory.get(newPath);
-            if (shown.isEmpty()) { /* nothing to position */ }
+            if (shown.isEmpty()) {                           }
             else if (direction < 0 && mem != null) list.setSelectionFromTop(Math.min(mem[0], shown.size() - 1), mem[1]);
             else list.setSelection(0);
             if (direction != 0 && Ui.animationsOn()) {
@@ -365,12 +365,12 @@ final class PaneView extends LinearLayout {
 
     void setLoading(boolean on) { setLoading(on, null); }
 
-    /** target names the folder being read. */
+                                              
     void setLoading(boolean on, String target) {
         loadingState(on, target == null ? "正在讀取…" : "正在讀取「" + label(target) + "」…", true);
     }
 
-    /** Work that cannot be stopped from here, such as deleting; the cover shows title without a stop button. */
+                                                                                                                
     void setWorking(String title) { loadingState(true, title, false); }
 
     private boolean stoppable = true;
@@ -407,7 +407,7 @@ final class PaneView extends LinearLayout {
         loadingView.animate().alpha(1f).setDuration(150).withEndAction(null).start();
         list.animate().cancel();
         list.animate().alpha(.35f).setDuration(150).start();
-        // An empty-folder or error message from before would read as the answer; hide it until the result.
+                                                                                                           
         stateView.animate().cancel();
         stateView.animate().alpha(0f).setDuration(120).start();
     }
@@ -418,7 +418,7 @@ final class PaneView extends LinearLayout {
         loadingStop.setVisibility(VISIBLE);
     }
 
-    /** Re-filters, re-sorts and redraws everything that depends on state. Cheap; call freely. */
+                                                                                                 
     void refresh() {
         shown.clear();
         String needle = filter.toLowerCase();
@@ -497,7 +497,7 @@ final class PaneView extends LinearLayout {
         return i >= 0 ? s.substring(i + 1) : s;
     }
 
-    // ---- Selection ----------------------------------------------------------------------------
+                                                                                                  
 
     private void toggle(FileOps.Entry e) {
         if (!selected.remove(e.path)) selected.add(e.path);
@@ -526,7 +526,7 @@ final class PaneView extends LinearLayout {
         return out;
     }
 
-    // ---- Search -------------------------------------------------------------------------------
+                                                                                                  
 
     void startSearch() {
         searching = true;
@@ -551,7 +551,7 @@ final class PaneView extends LinearLayout {
         if (imm != null) imm.hideSoftInputFromWindow(getWindowToken(), 0);
     }
 
-    // ---- Header modes -------------------------------------------------------------------------
+                                                                                                  
 
     private void applyHeaderMode(boolean animate) {
         int mode = !selected.isEmpty() ? SELECT : searching ? SEARCH : NORMAL;
@@ -578,7 +578,7 @@ final class PaneView extends LinearLayout {
         tintHeader(animate);
     }
 
-    // ---- Adapter ------------------------------------------------------------------------------
+                                                                                                  
 
     private final class Adapter extends BaseAdapter {
         public int getCount() { return shown.size(); }
@@ -594,9 +594,9 @@ final class PaneView extends LinearLayout {
         }
     }
 
-    // ---- Breadcrumb ---------------------------------------------------------------------------
+                                                                                                  
 
-    /** Tappable path. Earlier folders are muted; the current one is larger. Scrolls to the end. */
+                                                                                                   
     private final class Breadcrumb extends HorizontalScrollView {
         private final LinearLayout strip;
         private String shownPath;
@@ -613,7 +613,7 @@ final class PaneView extends LinearLayout {
 
         @Override protected float getRightFadingEdgeStrength() { return 0f; }
 
-        /** Keep the current folder visible after rotation, resizing the split, or a new path. */
+                                                                                                 
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
             super.onLayout(changed, l, t, r, b);
             if (getChildCount() > 0) scrollTo(Math.max(0, getChildAt(0).getWidth() - getWidth()), 0);
@@ -667,9 +667,9 @@ final class PaneView extends LinearLayout {
         }
     }
 
-    // ---- Progress line ------------------------------------------------------------------------
+                                                                                                  
 
-    /** Thin indeterminate bar along the bottom of the header. Appears only if loading lasts. */
+                                                                                                
     private static final class ProgressLine extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private ValueAnimator anim;
@@ -695,7 +695,7 @@ final class PaneView extends LinearLayout {
                     anim.addUpdateListener(a -> { phase = (Float) a.getAnimatedValue(); invalidate(); });
                 }
                 anim.start();
-                // Fast local folders finish before this delay, so they never flash a bar.
+                                                                                          
                 animate().alpha(1f).setStartDelay(160).setDuration(150).start();
             } else {
                 animate().alpha(0f).setStartDelay(0).setDuration(180).withEndAction(() -> { if (!running && anim != null) anim.cancel(); }).start();

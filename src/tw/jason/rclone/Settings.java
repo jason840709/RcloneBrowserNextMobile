@@ -6,10 +6,10 @@ import org.json.JSONArray;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * User settings, stored in one shared file so the screens and the transfer service read the same
- * values. Every default reproduces the behaviour of 0.3.0.
- */
+   
+                                                                                                 
+                                                           
+   
 public final class Settings {
     private Settings() {}
 
@@ -37,29 +37,29 @@ public final class Settings {
     static int backExit(Context c) { return prefs(c).getInt(BACK_EXIT, BACK_EXIT_NOW); }
     static boolean askMobileData(Context c) { return prefs(c).getBoolean(ASK_MOBILE, false); }
 
-    // ---- Read by TransferService (core) ------------------------------------------------------
+                                                                                                 
 
-    /** Files transferred in parallel; 0.3.0 always used 4. */
+                                                              
     static int transfers(Context c) {
         int n = prefs(c).getInt(TRANSFERS, DEFAULT_TRANSFERS);
         return n >= 1 && n <= 16 ? n : DEFAULT_TRANSFERS;
     }
 
-    /**
-     * Files compared in parallel (rclone's checkers). Until 0.6.0 this followed the transfer count
-     * (at least 8, twice the transfers); since 0.7.0 it can be set. Unset keeps the old rule.
-     */
+       
+                                                                                                   
+                                                                                              
+       
     static int checkers(Context c) {
         int n = prefs(c).getInt(CHECKERS, 0);
         return n >= 1 && n <= 64 ? n : Math.max(8, transfers(c) * 2);
     }
 
-    // ---- Comparison (0.7.0) -------------------------------------------------------------------
-    // How "make identical" decides whether a file present on both sides is copied again. Copy, move
-    // and "only fill in missing files" skip files that already exist (--ignore-existing), so they never
-    // overwrite and this setting does not apply to them. The choices follow the desktop app; its
-    // "no content reads" mode, "time only", "hash only" and "copy everything again" are left out (see
-    // the 0.7.0 notes).
+                                                                                                  
+                                                                                                    
+                                                                                                        
+                                                                                                 
+                                                                                                      
+                        
 
     public static final int COMPARE_DEFAULT = 0, COMPARE_SIZE = 1, COMPARE_CHECKSUM = 2;
     static final String[] COMPARE_NAMES = {"大小與修改時間（預設）", "只比對大小", "大小與內容"};
@@ -71,7 +71,7 @@ public final class Settings {
 
     static String compareName(int mode) { return COMPARE_NAMES[mode >= 0 && mode < COMPARE_NAMES.length ? mode : 0]; }
 
-    /** rclone flags for a comparison mode. The default adds none: rclone compares size and modification time. */
+                                                                                                                 
     public static List<String> compareFlags(int mode) {
         ArrayList<String> a = new ArrayList<>();
         if (mode == COMPARE_SIZE) a.add("--size-only");
@@ -79,21 +79,21 @@ public final class Settings {
         return a;
     }
 
-    /**
-     * Time tolerance for memory cards and USB drives. FAT keeps times to 2 seconds and exFAT to 10 ms,
-     * but rclone measures the precision of the phone's own storage, so without this every file on such
-     * a card would look changed. Same idea as the desktop app, which reads the disk format. Returns
-     * null for phone storage and remotes.
-     */
+       
+                                                                                                       
+                                                                                                       
+                                                                                                    
+                                          
+       
     static String modifyWindow(String src, String dst) {
         String a = removableFormat(src), b = removableFormat(dst);
-        // An unknown format on a card is most likely FAT, so it gets FAT's 2 seconds.
+                                                                                      
         if ("vfat".equals(a) || "vfat".equals(b) || "".equals(a) || "".equals(b)) return "2s";
         if ("exfat".equals(a) || "exfat".equals(b)) return "10ms";
         return null;
     }
 
-    /** "vfat", "exfat", "other" for a path on a removable volume; "" when its format is unknown; null for anything else. */
+                                                                                                                            
     static String removableFormat(String path) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/storage/([0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})(/|$)").matcher(path == null ? "" : path);
         if (!m.find()) return null;
@@ -102,7 +102,7 @@ public final class Settings {
         } catch (Exception e) { return ""; }
     }
 
-    /** Package-private for the tests: the format of the volume with this id in a mounts table. */
+                                                                                                  
     public static String formatFromMounts(String mounts, String id) {
         for (String line : mounts.split("\n")) {
             String[] f = line.split(" ");
@@ -115,34 +115,78 @@ public final class Settings {
         return "";
     }
 
-    // 0.7.1 stored names a memory card cannot hold (? : * " < > | …) as full-width look-alikes and read
-    // full-width characters back as the half-width ones. Names that already had full-width ？ or ： (common in
-    // Japanese titles) then no longer matched, so 0.7.1 copied them again under new names. 0.7.2 removed it:
-    // names are never changed. A name the destination refuses is skipped and listed as an error instead.
+                                                                                                        
+                                                                                                             
+                                                                                                             
+                                                                                                         
 
-    /**
-     * 0.7.4. Names a FAT or exFAT memory card cannot keep as they are: ending in a period or a space. These file
-     * systems follow Windows rules: the card's driver silently drops a trailing period ("Y." is stored as "Y") and
-     * drops or refuses a trailing space. Stored under the shorter name, the copy no longer matched its source, so
-     * every "make identical" copied it again and then deleted it as a destination-only file (seen on Jason's tablet
-     * on 2026-11-10 with a gallery whose title ends in a period). Such names are left out on both sides and never
-     * renamed; the copy a card already holds under the shortened name is then a destination-only file. Returns
-     * rclone's filter flags, or none when the destination is not a card of that kind ("other" is e.g. ext4).
-     */
+       
+                                                                                                     
+                                                                                                 
+       
     static List<String> cardNameFilters(String dst) {
         ArrayList<String> a = new ArrayList<>();
         String f = removableFormat(dst);
         if (f == null || f.equals("other")) return a;
-        for (String p : new String[]{"*.", "* ", "*./**", "* /**"}) { a.add("--exclude"); a.add(p); }
+        if (refusesWideChars(dst)) for (String p : new String[]{WIDE, WIDE + "/**"}) { a.add("--exclude"); a.add(p); }
         return a;
     }
 
-    /** A name a FAT or exFAT card cannot keep as it is (see {@link #cardNameFilters}). */
+                                                                                                    
+    static final String WIDE = "*{{[\\x{10000}-\\x{10FFFF}]}}*";
+
+    private static final java.util.HashMap<String, Boolean> WIDE_REFUSED = new java.util.HashMap<>();
+    private static Boolean wideForTests;
+                                                                                                                         
+    public static void setWideCharsRefusedForTests(Boolean v) { synchronized (WIDE_REFUSED) { wideForTests = v; WIDE_REFUSED.clear(); } }
+
+       
+                                                                                                                  
+                                                                                                                   
+                                                                                                                     
+                                                                                                                 
+                                                                                                                  
+                                                                                                                    
+                                                                                                             
+                                                                                          
+       
+    static boolean refusesWideChars(String dst) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(/storage/[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})(/|$)").matcher(dst == null ? "" : dst);
+        if (!m.find()) return false;
+        synchronized (WIDE_REFUSED) {
+            if (wideForTests != null) return wideForTests;
+            Boolean known = WIDE_REFUSED.get(m.group(1));
+            if (known != null) return known;
+            java.io.File base = new java.io.File(dst);
+            if (!base.isDirectory()) base = new java.io.File(m.group(1));
+            String tag = ".rclone-next-test-" + Long.toHexString(System.nanoTime());
+            java.io.File plain = new java.io.File(base, tag), wide = new java.io.File(base, tag + "-\uD83D\uDE00");
+            boolean refused = false;
+            if (plain.mkdir()) {
+                refused = !wide.mkdir();
+                wide.delete();
+                plain.delete();
+                WIDE_REFUSED.put(m.group(1), refused);
+            }
+                                                                                                         
+            return refused;
+        }
+    }
+
+                                                
+    static boolean hasWideChars(String name) {
+        for (int i = 0; i < name.length(); i++) if (Character.isHighSurrogate(name.charAt(i))) return true;
+        return false;
+    }
+
+    static final String CARD_REFUSES_WIDE = "這張記憶卡不接受名稱裡的表情符號等特殊字元（U+FFFF 以後的字元），所以略過，沒有複製，也沒有改名；資料夾裡的檔案一起略過。";
+
+                                                                                          
     static boolean cardRefuses(String name) { return name.endsWith(".") || name.endsWith(" "); }
 
     static final String CARD_REFUSES = "記憶卡不支援結尾為句點或空格的名稱（系統會自動截掉結尾），因此直接略過、不改名。";
 
-    /** Comparison flags plus the time tolerance, for the real sync and its preview alike. */
+                                                                                             
     static List<String> compareArgs(Context c, String src, String dst) {
         List<String> a = compareFlags(compare(c));
         String window = modifyWindow(src, dst);
@@ -150,21 +194,21 @@ public final class Settings {
         return a;
     }
 
-    /** Bandwidth limit in MB per second; 0 means unlimited, as in 0.3.0. */
+                                                                            
     static int bandwidthMB(Context c) {
         int n = prefs(c).getInt(BWLIMIT, 0);
         return Math.max(0, n);
     }
 
-    /** Longer waits for slow or distant servers. 0.3.0 used 15 s to connect and 60 s without data. */
+                                                                                                      
     static boolean slowNetwork(Context c) { return prefs(c).getBoolean(SLOW_NETWORK, false); }
     static String connectTimeout(Context c) { return slowNetwork(c) ? "60s" : "15s"; }
     static String idleTimeout(Context c) { return slowNetwork(c) ? "300s" : "60s"; }
-    /** Folder listing waits; 0.3.0 used 10 s and 20 s. */
+                                                          
     static String listConnectTimeout(Context c) { return slowNetwork(c) ? "45s" : "10s"; }
     static String listIdleTimeout(Context c) { return slowNetwork(c) ? "90s" : "20s"; }
 
-    // ---- Bookmarks ----------------------------------------------------------------------------
+                                                                                                  
 
     static List<String> bookmarks(Context c) {
         ArrayList<String> out = new ArrayList<>();
@@ -189,7 +233,7 @@ public final class Settings {
         setBookmarks(c, b);
     }
 
-    /** One-time move of values that 0.3.0 kept in the activity's own preference file. */
+                                                                                         
     static void migrate(Context c, SharedPreferences old) {
         SharedPreferences p = prefs(c);
         if (p.contains("migrated")) return;

@@ -12,22 +12,23 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Streams one transfer's bounded diagnostic report to Download/RcloneNext報告, for
- * analysis: what ran, with which settings, every count, why deletion was or was not done, each kind of error with
- * a sample of rclone's own message, the files of each group, the connection types and the memory card's file
- * system. Never written: passwords or the contents of the connection settings; error text goes through
- * {@link TransferReport#clean}. The second half is the same data as JSON for reading by a program.
- */
+   
+                                                                                 
+                                                                                                                  
+                                                                                                             
+                                                                                                       
+                                                                                                   
+   
 public final class ReportExport {
     private ReportExport() {}
 
     static final String FOLDER = "RcloneNext報告";
 
-    /** Builds and saves the report; returns the file. Call from a background thread (it runs rclone briefly). */
+                                                                                                                 
     public static File export(Context c, String id) throws Exception {
         JSONObject d = TransferService.details(c, id);
         if (d == null) throw new IllegalStateException("找不到這筆紀錄");
@@ -36,7 +37,7 @@ public final class ReportExport {
         JSONObject sum = d.optJSONObject("summary");
         File dir = new File(FileOps.DOWNLOADS, FOLDER);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("無法在 Download 建立「" + FOLDER + "」資料夾");
-        // A new random suffix prevents a second export in the same second from replacing the first.
+                                                                                                    
         File f = new File(dir, "傳輸分析報告_" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date())
                 + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + ".txt");
         if (!f.createNewFile()) throw new IllegalStateException("無法建立分析報告");
@@ -83,10 +84,13 @@ public final class ReportExport {
         else {
             String[][] keys = {{"added", "新增"}, {"replaced", "更新（覆蓋）"}, {"moved", "移動"}, {"same", "不用傳／同名略過"}, {"onlyDst", "比對時只在目的地（不代表目前仍未刪除）"},
                     {"deleted", "已刪除"}, {"removedDirs", "刪除的資料夾"}, {"extraDirs", "清理時檢查的資料夾"}, {"keptDirs", "檢查後保留的資料夾"},
-                    {"timeOnly", "只更新時間"}, {"skipped", "略過的名稱"}, {"fileErrors", "出錯的檔案"}, {"errors", "rclone 錯誤次數"},
+                    {"timeOnly", "只更新時間"}, {"converted", "名稱轉換（可逆）"}, {"skipped", "略過的名稱"}, {"fileErrors", "出錯的檔案"}, {"errors", "rclone 錯誤次數"},
                     {"listed", "兩邊合計讀取"}, {"checks", "已比對"}, {"transfers", "已傳檔案"}, {"bytes", "已傳位元組"}};
             for (String[] k : keys) t.append(k[1]).append("：").append(MainActivity.count(sum.optLong(k[0]))).append('\n');
             t.append("耗時：").append(MainActivity.duration(TransferPages.usedMs(r == null ? new JSONObject() : r, sum))).append('\n');
+            JSONObject ph = sum.optJSONObject("phases");
+            if (ph == null) t.append("各步驟耗時：（0.8.1 以前的紀錄沒有記下）\n");
+            else for (Iterator<String> it = ph.keys(); it.hasNext(); ) { String k = it.next(); t.append("　").append(TransferPages.phaseName(k)).append("：").append(MainActivity.duration(ph.optLong(k))).append("（").append(MainActivity.count(ph.optLong(k))).append(" 毫秒）\n"); }
         }
 
         t.append("\n== 刪除 ==\n");
@@ -106,7 +110,8 @@ public final class ReportExport {
             t.append("刪除規則：僅個別檔案寫入或修改時間錯誤（Failed to copy/move、Failed to set modification time、partial file rename failed），以及資料夾的 Failed to update directory timestamp，會放行檔案刪除；其他錯誤不放行。")
              .append("空資料夾由深到淺確認：只有來源確認不存在且目的地確實為空才刪除；來源分支讀不到時保留。\n");
         }
-        if (sum != null && sum.optBoolean("cardNames")) t.append("記憶卡限制：結尾為句點或空格的名稱不複製也不改名（僅列出最上層項目）。\n");
+        if (sum != null && !sum.optString("namePolicy").isEmpty()) t.append("名稱處理：").append(sum.optString("namePolicy")).append('\n');
+        if (sum != null && sum.optBoolean("cardNames")) t.append("記憶卡限制：").append(Settings.refusesWideChars(r == null ? "" : r.optString("dst")) ? "這張卡不接受 U+FFFF 以後的字元（多數表情符號），含這種字元的名稱已略過、不改名（僅列出最上層項目）。" : "").append('\n');
         if (r != null && r.has("timeNotKept")) t.append("目的地沒有保留修改時間：").append(r.optJSONObject("timeNotKept").toString()).append('\n');
         JSONArray general = sum == null ? null : sum.optJSONArray("general");
         if (general != null) for (int i = 0; i < general.length(); i++) t.append("出錯原因：").append(general.optString(i)).append('\n');
@@ -136,7 +141,7 @@ public final class ReportExport {
             t.append(MainActivity.count(k.optLong("count"))).append(" 次｜").append(k.optString("kind")).append("\n　例：").append(k.optString("sample")).append('\n');
         }
 
-        // 0.7.4: every folder with failed files, not only the first 500 files.
+                                                                               
         JSONArray folders = d.optJSONArray("errorFolders");
         if (folders != null && folders.length() > 0) {
             t.append("\n== 出錯的資料夾（已保存明細，每個資料夾一行，最多 300 個）==\n");
@@ -149,7 +154,7 @@ public final class ReportExport {
 
         JSONObject lists = d.optJSONObject("lists");
         if (lists != null) {
-            String[][] groups = {{"errors", "出錯", "fileErrors"}, {"skipped", "略過的名稱", "skipped"}, {"onlyDst", "比對時只在目的地，刪除結果見上方", "onlyDst"}, {"dirs", "刪除的資料夾", "removedDirs"}};
+            String[][] groups = {{"errors", "出錯", "fileErrors"}, {"converted", "名稱轉換（可逆）", "converted"}, {"skipped", "略過的名稱", "skipped"}, {"onlyDst", "比對時只在目的地，刪除結果見上方", "onlyDst"}, {"dirs", "刪除的資料夾", "removedDirs"}};
             for (String[] g : groups) {
                 JSONArray a = lists.optJSONArray(g[0]);
                 int kept = a == null ? 0 : a.length();
@@ -162,6 +167,7 @@ public final class ReportExport {
                     if (e == null) continue;
                     t.append(e.optString(0));
                     if (g[0].equals("errors")) t.append("\n　").append(e.optString(1)).append("\n　原文：").append(e.optString(2));
+                    else if (g[0].equals("converted")) t.append("\n　→ ").append(e.optString(1)).append("\n　").append(e.optString(2));
                     else if (g[0].equals("skipped")) t.append("\n　").append(e.optString(1));
                     t.append('\n');
                 }
@@ -206,7 +212,7 @@ public final class ReportExport {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
     }
 
-    /** The /proc/self/mounts lines for a memory card or USB path (file system type and options), or null. */
+                                                                                                             
     static String mountLine(String path) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/storage/([0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})(/|$)").matcher(path == null ? "" : path);
         if (!m.find()) return null;

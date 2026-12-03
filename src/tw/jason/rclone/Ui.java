@@ -22,7 +22,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Shared look: colours, type, shapes, press feedback and motion curves. No behaviour lives here. */
+                                                                                                     
 final class Ui {
     private Ui() {}
 
@@ -36,19 +36,19 @@ final class Ui {
     static String accent = Settings.PURPLE;
     static Typeface regular, medium, bold;
 
-    /** Material 3 easing: standard for small changes, emphasized for things entering, accelerate for exits. */
+                                                                                                               
     static final TimeInterpolator STANDARD = new PathInterpolator(0.2f, 0f, 0f, 1f);
     static final TimeInterpolator ENTER = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
     static final TimeInterpolator EXIT = new PathInterpolator(0.3f, 0f, 0.8f, 0.15f);
 
-    /*
-     * Accent families follow the desktop Rclone Browser Next themes (purple, blue, green; light and
-     * dark). Since 0.5.0 the backgrounds, text and lines (first nine values) are neutral grey shared by
-     * all three themes; the accent colour appears only in accents such as buttons, selection and the
-     * split bar. Order: surface, surfaceLow, surfaceContainer, surfaceHigh, surfaceHighest, ink, muted,
-     * outline, line, primary, onPrimary, primaryContainer, onPrimaryContainer, activeHeader,
-     * splitBar, onSplitBar, folderBg, folderFg, inversePrimary.
-     */
+      
+                                                                                                    
+                                                                                                        
+                                                                                                     
+                                                                                                        
+                                                                                             
+                                                                
+       
     private static final int[] PURPLE_LIGHT = {0xFFFFFFFF, 0xFFF6F6F6, 0xFFF0F0F0, 0xFFEAEAEA, 0xFFE3E3E3, 0xFF1C1C1C, 0xFF5C5C5C, 0xFF787878, 0xFFE0E0E0,
             0xFF76558F, 0xFFFFFFFF, 0xFFEFE3F8, 0xFF3F2554, 0xFFF4ECF9, 0xFF76558F, 0xFFFFFFFF, 0xFFEFE5F7, 0xFF7B5A96, 0xFFD9BCF0};
     private static final int[] PURPLE_DARK = {0xFF121212, 0xFF1A1A1A, 0xFF212121, 0xFF2B2B2B, 0xFF363636, 0xFFE6E6E6, 0xFFC2C2C2, 0xFF8E8E8E, 0xFF333333,
@@ -90,8 +90,8 @@ final class Ui {
         scrim = c.getColor(R.color.scrim);
         regular = Typeface.create("sans-serif", Typeface.NORMAL);
         if (Build.VERSION.SDK_INT >= 28) {
-            // The system CJK font ships regular and bold only; 600 gives Latin semibold and CJK bold,
-            // so mixed titles such as "新增 WebDAV 連線" keep one visual weight.
+                                                                                                      
+                                                                             
             medium = Typeface.create(Typeface.DEFAULT, 600, false);
             bold = Typeface.create(Typeface.DEFAULT, 700, false);
         } else {
@@ -127,14 +127,14 @@ final class Ui {
         return d;
     }
 
-    /** Bounded ripple over a rounded background. Pressed state shows on touch-down. */
+                                                                                       
     static Drawable press(int background, float radiusDp) {
         GradientDrawable mask = round(Color.WHITE, radiusDp);
         Drawable content = background == 0 ? null : round(background, radiusDp);
         return new RippleDrawable(ColorStateList.valueOf(ripple), content, mask);
     }
 
-    /** Unbounded circular ripple for icon buttons. */
+                                                      
     static Drawable pressCircle() {
         return new RippleDrawable(ColorStateList.valueOf(ripple), null, null);
     }
@@ -169,7 +169,7 @@ final class Ui {
         return v;
     }
 
-    /** 48dp touch target with a 24dp glyph. */
+                                               
     static ImageView iconButton(Context c, int res, String description, int tint, View.OnClickListener click) {
         ImageView v = icon(c, res, tint);
         int p = dp(12);
@@ -189,7 +189,7 @@ final class Ui {
         b.setPadding(dp(style == ButtonStyle.TEXT || style == ButtonStyle.DANGER_TEXT ? 12 : 22), 0,
                 dp(style == ButtonStyle.TEXT || style == ButtonStyle.DANGER_TEXT ? 12 : 22), 0);
         b.setSingleLine(true);
-        // setSingleLine resets TextView's own min height, so use the View minimums.
+                                                                                    
         b.setMinimumHeight(dp(40));
         b.setMinimumWidth(dp(64));
         switch (style) {

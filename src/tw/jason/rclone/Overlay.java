@@ -20,11 +20,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
 
-/**
- * Sheets, menus and dialogs drawn inside the activity so they share one look and one motion system.
- * Layers stack; Back closes the top one. Everything animates from its current on-screen value, so a
- * close that starts during an open simply reverses.
- */
+   
+                                                                                                    
+                                                                                                    
+                                                    
+   
 final class Overlay {
     final Context context;
     final FrameLayout host;
@@ -37,7 +37,7 @@ final class Overlay {
         blocked = mainContent;
         host = new FrameLayout(c);
         host.setClipChildren(false);
-        // Above the elevated bars and the transfer pill regardless of child order.
+                                                                                   
         host.setTranslationZ(Ui.dp(32));
         root.addView(host, new FrameLayout.LayoutParams(-1, -1));
         host.setVisibility(View.GONE);
@@ -91,7 +91,7 @@ final class Overlay {
         }, 120);
     }
 
-    // ------------------------------------------------------------------------------------------
+                                                                                                 
 
     abstract class Layer {
         final FrameLayout frame = new FrameLayout(context);
@@ -129,9 +129,9 @@ final class Overlay {
         abstract void animateOut(Runnable end);
     }
 
-    // ------------------------------------------------------------------------------------------
+                                                                                                 
 
-    /** Bottom sheet. Drag down on the handle or on content that is scrolled to its top to close. */
+                                                                                                    
     final class Sheet extends Layer {
         final SheetPanel panel;
         final LinearLayout body;
@@ -252,7 +252,7 @@ final class Overlay {
                             if (Math.abs(e.getRawY() - downY) > slop) beginDrag(e); else return true;
                         }
                         float t = startT + e.getRawY() - downY;
-                        // Downward follows the finger 1:1; upward resists so the sheet stays on the edge.
+                                                                                                          
                         setTranslationY(t >= 0 ? t : -Ui.dp(24) * (1 - 1 / (1 + -t / Ui.dp(120))));
                         float progress = getHeight() > 0 ? Math.max(0f, getTranslationY()) / getHeight() : 0f;
                         scrim.setAlpha(1f - progress);
@@ -291,7 +291,7 @@ final class Overlay {
         }
     }
 
-    /** True when a scrollable view under the finger can still scroll toward the top. */
+                                                                                        
     static boolean scrollableAbove(View v, float rawX, float rawY) {
         if (!v.isShown()) return false;
         int[] loc = new int[2];
@@ -306,9 +306,9 @@ final class Overlay {
         return false;
     }
 
-    // ------------------------------------------------------------------------------------------
+                                                                                                 
 
-    /** Popup menu anchored to the control that opened it, growing out of that corner. */
+                                                                                         
     final class Menu extends Layer {
         final LinearLayout card;
         private final View anchor;
@@ -389,9 +389,9 @@ final class Overlay {
         }
     }
 
-    // ------------------------------------------------------------------------------------------
+                                                                                                 
 
-    /** Centered dialog for decisions and short text entry. */
+                                                              
     final class Dialog extends Layer {
         final LinearLayout card;
         final LinearLayout buttons;
@@ -442,7 +442,7 @@ final class Overlay {
             return this;
         }
 
-        /** Button that closes the dialog first, then runs the action. */
+                                                                         
         Dialog action(String label, Ui.ButtonStyle style, final Runnable action) {
             return button(label, style, () -> { dismiss(); if (action != null) action.run(); });
         }
@@ -475,16 +475,16 @@ final class Overlay {
         }
     }
 
-    // ------------------------------------------------------------------------------------------
-    // Building blocks for sheet and menu content
+                                                                                                 
+                                                 
 
-    // ------------------------------------------------------------------------------------------
+                                                                                                 
 
-    /**
-     * Full-screen page (0.7.0): top bar with Back, a title and optional actions, and a body that fills the
-     * rest. It slides in from the right; Back or the arrow closes it. Sheets and dialogs opened later stack
-     * above it.
-     */
+       
+                                                                                                           
+                                                                                                            
+                
+       
     final class Page extends Layer {
         final LinearLayout panel, bar, actions;
         final TextView title;
@@ -544,7 +544,7 @@ final class Overlay {
         }
     }
 
-    /** Sheet title row. */
+                           
     TextView sheetTitle(String s) {
         TextView t = Ui.title(context, s, 20, Ui.ink);
         t.setPadding(Ui.dp(24), Ui.dp(10), Ui.dp(24), Ui.dp(12));
@@ -559,7 +559,7 @@ final class Overlay {
         return t;
     }
 
-    /** List row used in sheets: 40dp tile, title, optional subtitle and trailing view. */
+                                                                                          
     LinearLayout sheetRow(int icon, int tileBg, int tileFg, String title, String subtitle, View trailing, View.OnClickListener click) {
         LinearLayout r = Ui.row(context);
         r.setMinimumHeight(Ui.dp(subtitle == null ? 56 : 64));

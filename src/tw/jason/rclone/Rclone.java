@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** Executes the packaged Android rclone executable without an intermediate shell. */
+                                                                                     
 public final class Rclone {
     private Rclone() {}
     public static final class Result {
@@ -37,21 +37,32 @@ public final class Rclone {
         }
         ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(merged);
         builder.directory(c.getFilesDir());
-        builder.environment().put("HOME", c.getFilesDir().getAbsolutePath());
-        builder.environment().put("TMPDIR", c.getCacheDir().getAbsolutePath());
+        Map<String, String> env = builder.environment();
+        env.put("HOME", c.getFilesDir().getAbsolutePath());
+        env.put("TMPDIR", c.getCacheDir().getAbsolutePath());
+        if (!"config".equals(args.get(0))) {
+                                                                                                  
+                                                                                     
+            env.put("RCLONE_LOCAL_ENCODING", "Raw");
+            env.put("RCLONE_SMB_ENCODING", "Raw");
+            env.put("RCLONE_SFTP_ENCODING", "Raw");
+            env.put("RCLONE_FTP_ENCODING", "Raw");
+            env.put("RCLONE_DRIVE_ENCODING", "Raw");
+            if (!NamePolicy.usesSharePointArg(c, args)) env.put("RCLONE_WEBDAV_ENCODING", "Raw");
+        }
         return builder;
     }
-    /** Service callers must consume the combined output and await process completion. */
+                                                                                         
     public static Process start(Context c, List<String> args) throws IOException {
         return builder(c, args, true).start();
     }
-    /** Short commands: 90 seconds at most, as up to 0.5.0. */
+                                                              
     public static Result run(Context c, String... args) { return run(c, 90, args); }
 
-    /**
-     * Runs a command and waits up to {@code seconds}. rclone's own connect and idle timeouts still end it
-     * sooner when the network stops answering; this limit only catches commands that keep going too long.
-     */
+       
+                                                                                                          
+                                                                                                          
+       
     public static Result run(Context c, long seconds, String... args) {
         Process process = null;
         ExecutorService readers = Executors.newFixedThreadPool(2);
@@ -62,7 +73,7 @@ public final class Rclone {
             Future<String> stderr = readers.submit(() -> read(owned.getErrorStream()));
             if (!process.waitFor(seconds, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
-                // Not a network timeout: the command was still working. Keep the two apart for the user.
+                                                                                                         
                 return new Result(124, "", "TOO_LONG");
             }
             return new Result(process.exitValue(), stdout.get(10, TimeUnit.SECONDS), stderr.get(10, TimeUnit.SECONDS));
@@ -70,7 +81,7 @@ public final class Rclone {
             Thread.currentThread().interrupt();
             return new Result(130, "", "操作已取消");
         } catch (Exception e) {
-            // Never print command lines or environment: config creation can contain passwords.
+                                                                                               
             return new Result(1, "", e instanceof IOException ? e.getMessage() : "無法完成操作");
         } finally {
             if (process != null && process.isAlive()) process.destroyForcibly();

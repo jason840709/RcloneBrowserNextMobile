@@ -15,8 +15,8 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 
-/** Removes only empty destination directories whose absence is independently confirmed at the source. */
-final class SyncDirectoryCleanup {
+                                                                                                         
+public final class SyncDirectoryCleanup {
     static final class Result {
         final ArrayList<String> removed = new ArrayList<>();
         long checked, kept;
@@ -31,33 +31,45 @@ final class SyncDirectoryCleanup {
 
     static Result run(Context context, String source, String destination, Set<String> knownSourceDirs,
                       BooleanSupplier stopped) {
+        return run(context, source, destination, knownSourceDirs, null, null, stopped);
+    }
+
+       
+                                                                                                               
+                                                                                                               
+                                                                                      
+                                                                                                             
+                                                                               
+       
+    static Result run(Context context, String source, String destination, Set<String> knownSourceDirs,
+                      Map<String,Integer> destFiles, NamePolicy.Plan plan, BooleanSupplier stopped) {
         Result result = new Result();
         try {
             boolean local = FileOps.isLocal(destination);
-            TreeSet<String> directories = local ? TransferService.localDirs(new File(destination)) : remoteDirs(context, destination);
+            TreeSet<String> directories = local ? localDirs(new File(destination), destFiles, stopped) : remoteDirs(context, destination);
             if (directories == null) { result.problem = "無法完整讀取目的地資料夾，未完成空資料夾清理。"; return result; }
-            // Validate every path before the first mutation, including paths returned by a remote.
+                                                                                                   
             for (String path : directories) if (!safeRelative(path)) throw new IOException("unsafe directory path");
             ArrayList<String> candidates = new ArrayList<>();
             for (String path : directories) if (!knownSourceDirs.contains(path)) candidates.add(path);
             candidates.sort((a,b) -> { int n = depth(b)-depth(a); return n != 0 ? n : a.compareTo(b); });
-            SourceIndex index = new SourceIndex(context, source);
-            Map<String,Boolean> sourceRoot = index.children("");
+            SourceIndex index = new SourceIndex(context, source, plan);
+            SourceIndex.Children sourceRoot = index.children("");
             if (sourceRoot != null) {
                 result.sourceTopDirs = 0;
-                for (Boolean dir : sourceRoot.values()) if (dir) result.sourceTopDirs++;
+                for (Boolean dir : sourceRoot.dirs.values()) if (dir) result.sourceTopDirs++;
             }
             result.targetTopDirsBefore = 0;
             for (String path : directories) if (path.indexOf('/') < 0) result.targetTopDirsBefore++;
             result.targetTopDirsAfter = result.targetTopDirsBefore;
             LocalRoot root = local ? new LocalRoot(context, destination) : null;
-            boolean cardFilters = !Settings.cardNameFilters(destination).isEmpty();
+            boolean wideOnly = plan != null && plan.refusesWideChars();
             for (String path : candidates) {
                 if (stopped.getAsBoolean()) break;
                 result.checked++;
-                // The transfer's card exclusions also protect an existing destination directory.
+                                                                                                      
                 boolean excluded = false;
-                if (cardFilters) for (String part : path.split("/")) if (Settings.cardRefuses(part)) excluded = true;
+                if (wideOnly) for (String part : path.split("/")) if (Settings.hasWideChars(part)) excluded = true;
                 if (excluded) { result.keep(path, "名稱符合略過規則"); continue; }
                 LocalDirectory empty = root == null ? null : root.empty(path);
                 if (root != null && empty == null) { result.keep(path, root.lastReason); continue; }
@@ -66,7 +78,7 @@ final class SyncDirectoryCleanup {
                 if (root != null) removed = root.remove(path, empty);
                 else removed = Rclone.run(context, 60, "rmdir", "--retries", "1", "--low-level-retries", "1",
                         "--contimeout", Settings.connectTimeout(context), "--timeout", Settings.idleTimeout(context),
-                        "--", FileOps.join(destination, path)).code == 0;
+                        "--", NamePolicy.toStandardPathIfRaw(context, FileOps.join(destination, path))).code == 0;
                 if (removed) {
                     result.removed.add(path);
                     if (path.indexOf('/') < 0) result.targetTopDirsAfter--;
@@ -76,6 +88,36 @@ final class SyncDirectoryCleanup {
             result.problem = "空資料夾未清理完畢，未確認的項目已保留。請檢查連線與權限後再同步。";
         }
         return result;
+    }
+
+       
+                                                                                              
+      
+                                                                                                                  
+                                                                                                                
+                                                                                           
+       
+    public static TreeSet<String> localDirs(File root, Map<String,Integer> destFiles, BooleanSupplier stopped) {
+        TreeSet<String> out = new TreeSet<>();
+        ArrayDeque<String> todo = new ArrayDeque<>();
+        todo.add("");
+        while (!todo.isEmpty()) {
+            if (stopped.getAsBoolean()) return null;
+            String rel = todo.poll();
+            File dir = rel.isEmpty() ? root : new File(root, rel);
+            String[] names = dir.list();
+            if (names == null) { if (rel.isEmpty()) return null; continue; }
+            Integer files = destFiles == null ? null : destFiles.get(rel);
+            if (files != null && files == names.length) continue;
+            for (String name : names) {
+                try {
+                    String child = rel.isEmpty() ? name : rel + "/" + name;
+                                                                            
+                    if (OsConstants.S_ISDIR(Os.lstat(new File(dir, name).getPath()).st_mode)) { out.add(child); todo.add(child); }
+                } catch (Exception ignored) {}
+            }
+        }
+        return out;
     }
 
     private static boolean safeRelative(String path) {
@@ -90,30 +132,35 @@ final class SyncDirectoryCleanup {
     private static TreeSet<String> remoteDirs(Context context, String destination) throws Exception {
         Rclone.Result listed = Rclone.run(context, 900, "lsjson", "--recursive", "--dirs-only", "--no-modtime", "--no-mimetype",
                 "--retries", "1", "--low-level-retries", "1", "--contimeout", Settings.connectTimeout(context),
-                "--timeout", Settings.idleTimeout(context), "--", destination);
+                "--timeout", Settings.idleTimeout(context), "--", NamePolicy.toStandardPathIfRaw(context, destination));
         if (listed.code != 0) return null;
         TreeSet<String> paths = new TreeSet<>();
         JSONArray entries = new JSONArray(listed.out);
         for (int i=0;i<entries.length();i++) {
             JSONObject entry = entries.getJSONObject(i);
             if (!entry.getBoolean("IsDir")) throw new IOException("unexpected listing entry");
-            paths.add(entry.getString("Path"));
+            paths.add(NamePolicy.fromStandardPath(entry.getString("Path")));
         }
         return paths;
     }
 
-    /** Each complete parent listing proves absence only within that parent; unreadable branches stay protected. */
+                                                                                                                   
     private static final class SourceIndex {
+        static final class Children {
+            final Map<String,Boolean> dirs = new HashMap<>();
+            final Map<String,String> origNames = new HashMap<>();
+        }
         final Context context;
         final String source;
+        final NamePolicy.Plan plan;
         String lastReason = "無法確認來源是否存在，已保留";
-        final Map<String,Map<String,Boolean>> parents = new LinkedHashMap<String,Map<String,Boolean>>(16,0.75f,true) {
-            @Override protected boolean removeEldestEntry(Map.Entry<String,Map<String,Boolean>> e) { return size()>32; }
+        final Map<String,Children> parents = new LinkedHashMap<String,Children>(16,0.75f,true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<String,Children> e) { return size()>32; }
         };
-        SourceIndex(Context c, String s) { context=c; source=s; }
-        Map<String,Boolean> children(String parent) {
+        SourceIndex(Context c, String s, NamePolicy.Plan p) { context=c; source=s; plan=p; }
+        Children children(String parent) {
             if (parents.containsKey(parent)) return parents.get(parent);
-            Map<String,Boolean> names = new HashMap<>();
+            Children res = new Children();
             try {
                 if (FileOps.isLocal(source)) {
                     File current=new File(source).getCanonicalFile();
@@ -123,30 +170,33 @@ final class SyncDirectoryCleanup {
                     }
                 }
                 for (FileOps.Entry entry : FileOps.list(context, parent.isEmpty() ? source : FileOps.join(source,parent))) {
-                    if (!safeRelative(entry.name) || entry.name.indexOf('/')>=0 || names.containsKey(entry.name)) throw new IOException("invalid source entry");
-                    names.put(entry.name, entry.dir);
+                    String mapped = plan != null && plan.hasTransform() ? plan.transformSegment(entry.name) : entry.name;
+                    if (!safeRelative(mapped) || mapped.indexOf('/')>=0 || res.dirs.containsKey(mapped)) throw new IOException("invalid source entry");
+                    res.dirs.put(mapped, entry.dir);
+                    res.origNames.put(mapped, entry.name);
                 }
-            } catch (Exception ignored) { names=null; }
-            parents.put(parent,names);
-            return names;
+            } catch (Exception ignored) { res=null; }
+            parents.put(parent,res);
+            return res;
         }
         boolean missing(String path) {
-            String parent="";
+            String srcParent="";
             String[] parts=path.split("/");
             for (int i=0;i<parts.length;i++) {
-                Map<String,Boolean> names=children(parent);
-                if (names==null) { lastReason = "無法讀取來源上層資料夾，已保留"; return false; }
+                Children ch=children(srcParent);
+                if (ch==null) { lastReason = "無法讀取來源上層資料夾，已保留"; return false; }
                 String part=parts[i];
-                if (!names.containsKey(part)) {
-                    // Preserve aliases on case-insensitive cards and Unicode-equivalent names; never rename them.
+                if (!ch.dirs.containsKey(part)) {
+                                                                                                                  
                     String normalized=Normalizer.normalize(part,Normalizer.Form.NFC);
-                    for (String name:names.keySet()) if (Normalizer.normalize(name,Normalizer.Form.NFC).equalsIgnoreCase(normalized)) {
+                    for (String name:ch.dirs.keySet()) if (Normalizer.normalize(name,Normalizer.Form.NFC).equalsIgnoreCase(normalized)) {
                         lastReason = "來源有大小寫或字元正規化相同的名稱"; return false;
                     }
                     return true;
                 }
-                if (i==parts.length-1 || !names.get(part)) { lastReason = "來源有同名項目"; return false; }
-                parent=parent.isEmpty()?part:parent+"/"+part;
+                if (i==parts.length-1 || !ch.dirs.get(part)) { lastReason = "來源有同名項目"; return false; }
+                String origPart = ch.origNames.get(part);
+                srcParent=srcParent.isEmpty()?origPart:srcParent+"/"+origPart;
             }
             return false;
         }
@@ -173,6 +223,7 @@ final class SyncDirectoryCleanup {
         File validated(String relative) throws Exception {
             if (!original.getCanonicalFile().equals(root) || !identity.matches(Os.lstat(root.toString()))) throw new IOException("destination changed");
             File current=root;
+            if (relative == null) return current;
             for (String part:relative.split("/")) {
                 current=new File(current,part);
                 StructStat stat=Os.lstat(current.toString());
@@ -201,10 +252,9 @@ final class SyncDirectoryCleanup {
                 DirectoryStream<Path> stream=Files.newDirectoryStream(root.toPath());
                 opened.add(stream);
                 if (!(stream instanceof SecureDirectoryStream) || expected.fileKey==null || identity.fileKey==null) {
-                    // Providers without descriptor-relative operations use the engine's empty-only rmdir.
-                    // Raw affects only this local lookup; no name is rewritten on disk.
-                    return Rclone.run(context,60,"rmdir","--local-encoding","Raw","--retries","1","--low-level-retries","1",
-                            "--",directory.toString()).code==0;
+                                                                                                          
+                    return Rclone.run(context,60,"rmdir","--retries","1","--low-level-retries","1",
+                            "--",NamePolicy.toStandardPath(directory.toString())).code==0;
                 }
                 SecureDirectoryStream<Path> parent=(SecureDirectoryStream<Path>)stream;
                 if (!identity.fileKey.equals(parent.getFileAttributeView(BasicFileAttributeView.class).readAttributes().fileKey())) return false;
@@ -216,7 +266,7 @@ final class SyncDirectoryCleanup {
                 Path leaf=Paths.get(parts[parts.length-1]);
                 BasicFileAttributes current=parent.getFileAttributeView(leaf,BasicFileAttributeView.class,LinkOption.NOFOLLOW_LINKS).readAttributes();
                 if (!current.isDirectory() || !expected.fileKey.equals(current.fileKey())) return false;
-                // Android's Linux provider removes a directory relative to its open parent, without following links.
+                                                                                                                     
                 parent.deleteDirectory(leaf);
                 return true;
             } catch (Exception ignored) { return false; }

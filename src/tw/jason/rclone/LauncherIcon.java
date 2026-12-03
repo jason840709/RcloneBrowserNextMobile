@@ -4,10 +4,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 
-/**
- * Picks the home-screen icon colour. Each colour is a launcher alias of MainActivity; exactly one is
- * enabled. Purple stays on unless the user asks the icon to follow the colour theme.
- */
+   
+                                                                                                     
+                                                                                     
+   
 final class LauncherIcon {
     private LauncherIcon() {}
 
@@ -20,7 +20,7 @@ final class LauncherIcon {
     static void apply(Context c) {
         String want = Settings.iconFollows(c) ? Settings.accent(c) : Settings.PURPLE;
         PackageManager pm = c.getPackageManager();
-        // Enable the wanted alias first so the app never has zero launcher entries.
+                                                                                    
         for (String[] a : ALIASES) if (a[0].equals(want)) set(pm, c, a[1], true);
         for (String[] a : ALIASES) if (!a[0].equals(want)) set(pm, c, a[1], false);
     }
