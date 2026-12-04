@@ -1,3 +1,9 @@
+**不建議使用 0.8.4，請升級至 0.8.7。** 檔名結尾是句點的資料夾，可能在網路儲存設備與另一台裝置上被刪除。請所有 0.8.4 使用者升級。
+
+[下載 0.8.7](https://github.com/jason840709/RcloneBrowserNextMobile/releases/tag/v0.8.7)
+
+---
+
 # Rclone Browser Next Mobile 0.8.4
 
 - 修正手機、NAS 與記憶卡之間傳輸時，全形標點的名稱被多加「‛」的問題。

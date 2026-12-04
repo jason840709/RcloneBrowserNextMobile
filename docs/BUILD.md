@@ -13,7 +13,7 @@ export JAVA_HOME=/path/to/jdk
 
 `update-engine.sh` 會從 rclone 官方下載 Android ARM64 執行檔，驗證架構與版本後存為 `lib/arm64-v8a/librclone.so`（來源見 `assets/THIRD-PARTY.txt`）。建置時會核對 `engine.sha256` 雜湊值。
 
-編譯完成後會輸出 `dist/RcloneNext-0.8.4-arm64.apk`。若檔案已存在會中止，加上 `ALLOW_REBUILD=1` 才會覆寫。
+編譯完成後會輸出 `dist/RcloneNext-0.8.7-arm64.apk`。若檔案已存在會中止，加上 `ALLOW_REBUILD=1` 才會覆寫。
 
 ## 簽章
 

@@ -77,6 +77,7 @@ public final class SyncCompare {
         NamePolicy.Plan plan = NamePolicy.plan(c, src, dst);
         a.addAll(plan.excludeArgs());
         a.addAll(plan.transformArgs());
+        a.addAll(plan.caseArgs());
                                                                                                                      
         Collections.addAll(a, "--use-json-log", "-v", "--stats", "1s", "--stats-log-level", "NOTICE",
                 "--checkers", String.valueOf(Settings.checkers(c)), "--retries", "1", "--low-level-retries", "3",

@@ -55,6 +55,9 @@ public final class TransferReport {
     private boolean cardNames, directoryMoved;
     private String namePolicy = "", firstCopiedSrc, firstCopiedDst;
     private NamePolicy.Plan namePolicyPlan;
+    private java.util.function.Function<String,String> directoryLookup;
+    synchronized void directoryLookup(java.util.function.Function<String,String> lookup) {directoryLookup=lookup;}
+    synchronized void blocked(String path,String message) { error(message,path,"名稱安全檢查"); skipped(path,message); }
     private final HashSet<String> convertedSeen = new HashSet<>();
     private long actionsBeforeAttempt;
     private int attempt = 1, attempts;
@@ -98,6 +101,8 @@ public final class TransferReport {
         this.namePolicy = plan == null ? "" : plan.summaryText();
     }
 
+    static final String SAME_NAME_AT_DESTINATION = "引擎把這個名稱和另一個來源名稱視為相同，已略過這一項。其他項目仍會依所選方式處理；請把其中一個改成明確不同的名稱後再同步。";
+
                                                                     
     public synchronized void read(String line) {
         if (line == null || line.isEmpty()) return;
@@ -114,6 +119,12 @@ public final class TransferReport {
         String level = o.optString("level"), msg = o.optString("msg");
         String object = NamePolicy.fromStandardPath(o.optString("object"));
         if ("error".equals(level)) { error(msg, object, o.optString("objectType")); return; }
+                                                                                                                
+                                                                                                                    
+        if (msg.startsWith("Duplicate ") && msg.contains("found in source")) {
+            if (!object.isEmpty()) skipped(object + (msg.contains("directory") ? "/" : ""), SAME_NAME_AT_DESTINATION);
+            return;
+        }
         if ("info".equals(level) && msg.equals("Server side directory move succeeded")) {
             directoryMoved = true;
             note("已直接移動整個資料夾，沒有逐檔搬移。");
@@ -136,7 +147,7 @@ public final class TransferReport {
         } else if (msg.equals("Deleted")) { deleted++; keep(DELETED, object, size); }
         else if (msg.startsWith("Making directory") || msg.startsWith("Made directory")) {
             if (namePolicyPlan != null && namePolicyPlan.hasTransform()) {
-                String srcDir = namePolicyPlan.inverseTransformPath(object);
+                String srcDir = directoryLookup!=null ? directoryLookup.apply(object) : namePolicyPlan.inverseTransformPath(object);
                 if (!srcDir.equals(object)) converted(srcDir + "/", object + "/", NamePolicy.describeConversion(srcDir, object));
             }
         } else if (msg.startsWith("Removing directory")) { removedDirs++; keep(DIRS, object, -1); }
@@ -146,7 +157,7 @@ public final class TransferReport {
     private String transformedTarget(String msg, String srcPath) {
         int toIdx = msg.indexOf(" to: ");
         if (toIdx >= 0) {
-            String rawDst = msg.substring(toIdx + 5).trim();
+            String rawDst = msg.substring(toIdx + 5);
             if (!rawDst.isEmpty()) return NamePolicy.fromStandardPath(rawDst);
         }
         return namePolicyPlan != null && namePolicyPlan.hasTransform() ? namePolicyPlan.transformPath(srcPath) : srcPath;
@@ -182,7 +193,7 @@ public final class TransferReport {
     private void markUnsafe(String msg, String object, String objectType) {
         unsafe = true;
         if (unsafeReason == null) {
-            try { unsafeReason = new JSONObject().put("msg", clean(msg)).put("object", object).put("objectType", objectType).put("plain", FileOps.friendlyError(msg)); }
+            try { unsafeReason = new JSONObject().put("msg", clean(msg)).put("object", object).put("objectType", objectType).put("plain", ("名稱安全檢查".equals(objectType)?clean(msg):FileOps.friendlyError(msg))); }
             catch (JSONException ignored) {}
         }
     }
@@ -218,14 +229,14 @@ public final class TransferReport {
         if (object.isEmpty() || objectType.endsWith("Fs")) {
                                                                                                
             markUnsafe(msg, object, objectType);
-            String plain = FileOps.friendlyError(msg);
+            String plain = "名稱安全檢查".equals(objectType) ? clean(msg) : FileOps.friendlyError(msg);
             if (general.size() < 20 && !general.contains(plain)) general.add(plain);
             return;
         }
         fileErrors++;
         ArrayList<JSONArray> into = lists.get(ERRORS);
         String path = PARTIAL.matcher(object).replaceFirst("");
-        String plain = FileOps.friendlyError(msg);
+        String plain = "名稱安全檢查".equals(objectType) ? clean(msg) : FileOps.friendlyError(msg);
         if (msg.contains("invalid argument")) {
             String odd = unusual(path);
             if (!odd.isEmpty()) plain += "名稱含特殊字元：" + odd + "。";

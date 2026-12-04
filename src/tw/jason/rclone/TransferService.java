@@ -273,7 +273,6 @@ public final class TransferService extends Service {
             List<String> xfmArgs=sameVolMove ? Collections.emptyList() : plan.transformArgs();
             List<String> exclArgs=sameVolMove ? Collections.emptyList() : plan.excludeArgs();
             job.report.setNamePolicy(plan);
-
                                                                                                                 
             String effectiveDst=job.dst;
             String origSingleName=nameOf(job.src);
@@ -281,6 +280,16 @@ public final class TransferService extends Service {
             if(!job.directory) {
                 if(!exclArgs.isEmpty() && Settings.hasWideChars(origSingleName)) {
                     job.report.skipped(origSingleName,Settings.CARD_REFUSES_WIDE+" 名稱裡的特殊字元："+TransferReport.unusual(origSingleName)+"。");
+                    synchronized(LOCK) {
+                        job.ended=System.currentTimeMillis();
+                        saveDetails(this,job);
+                        status="目的地不支援此名稱，已略過 · "+job.name();
+                        record(this,job,"失敗（目的地不支援此名稱）");
+                    }
+                    return;
+                }
+                if(!sameVolMove && plan.refusesControlChars() && NamePolicy.hasControlChars(origSingleName)) {
+                    job.report.skipped(origSingleName,Settings.NAS_REFUSES_CONTROL);
                     synchronized(LOCK) {
                         job.ended=System.currentTimeMillis();
                         saveDetails(this,job);
@@ -314,8 +323,11 @@ public final class TransferService extends Service {
             Collections.addAll(args,"--transfers",String.valueOf(job.transfers),"--checkers",String.valueOf(job.checkers),"--stats","1s","--stats-one-line","--use-json-log","--stats-log-level","NOTICE","-v","--combined","-","--retries","1","--low-level-retries","3","--contimeout",Settings.connectTimeout(this),"--timeout",Settings.idleTimeout(this));
             int bandwidth=Settings.bandwidthMB(this);
             if(bandwidth>0) Collections.addAll(args,"--bwlimit",bandwidth+"M");
-            if(job.directory && !exclArgs.isEmpty()) { args.addAll(exclArgs); job.report.cardNamesLeftOut(); }
+            if(job.directory && !exclArgs.isEmpty()) { args.addAll(exclArgs); if(plan.refusesWideChars()) job.report.cardNamesLeftOut(); }
             if(job.directory && !xfmArgs.isEmpty()) args.addAll(xfmArgs);
+                                                                                                                
+                                                                                                    
+            if(job.directory && !sameVolMove) args.addAll(plan.caseArgs());
             Collections.addAll(args,"--",plan.rcloneSrc(job.src),plan.rcloneDst(effectiveDst));
             synchronized(LOCK) {
                 if(job.cancelled || destroyed) {record(this,job,"已取消"); return;}
@@ -372,7 +384,7 @@ public final class TransferService extends Service {
             if(exit!=0 && !job.cancelled && job.sync && job.directory) cleanUpAnyway(job,plan,onlyDstList,sourceDirs,destFiles);
             if(onlyDstList!=null) onlyDstList.delete();
             long t0=SystemClock.elapsedRealtime();
-            if(job.directory && !exclArgs.isEmpty() && !job.cancelled) { listCardRefused(job,plan); job.report.phase("cardNames",SystemClock.elapsedRealtime()-t0); }
+            if(job.directory && !exclArgs.isEmpty() && !job.cancelled) { listRefused(job,plan); job.report.phase("cardNames",SystemClock.elapsedRealtime()-t0); }
             t0=SystemClock.elapsedRealtime();
             if(exit==0 && !job.cancelled) { job.timeNotKept=timeCheck(job,plan); job.report.phase("timeCheck",SystemClock.elapsedRealtime()-t0); }
             synchronized(LOCK) {
@@ -396,7 +408,8 @@ public final class TransferService extends Service {
 
     static String nameOf(String path) {
         String p=path.endsWith("/") ? path.substring(0,path.length()-1) : path;
-        int i=Math.max(p.lastIndexOf('/'),p.lastIndexOf(':'));
+        int i=p.lastIndexOf('/');
+        if(i<0 && !p.startsWith("/"))i=p.indexOf(':');
         return p.substring(i+1);
     }
 
@@ -436,16 +449,18 @@ public final class TransferService extends Service {
 
        
                                                                                                                 
+                                                                                                                
        
-    private void listCardRefused(Job job, NamePolicy.Plan plan) {
-        if(!plan.refusesWideChars()) return;
+    private void listRefused(Job job, NamePolicy.Plan plan) {
+        if(!plan.refusesWideChars() && !plan.refusesControlChars()) return;
         Rclone.Result r=Rclone.run(this,120,"lsf","--max-depth","1","--contimeout",Settings.connectTimeout(this),"--timeout",Settings.idleTimeout(this),"--",plan.rcloneSrc(job.src));
         if(r.code!=0) return;
         for(String rawLine:r.out.split("\n")) {
             String line=NamePolicy.fromStandardPath(rawLine);
             String name=line.endsWith("/") ? line.substring(0,line.length()-1) : line;
             if(name.isEmpty()) continue;
-            if(Settings.hasWideChars(name)) job.report.skipped(line,Settings.CARD_REFUSES_WIDE+" 名稱裡的特殊字元："+TransferReport.unusual(name)+"。");
+            if(plan.refusesWideChars() && Settings.hasWideChars(name)) job.report.skipped(line,Settings.CARD_REFUSES_WIDE+" 名稱裡的特殊字元："+TransferReport.unusual(name)+"。");
+            else if(plan.refusesControlChars() && NamePolicy.hasControlChars(name)) job.report.skipped(line,Settings.NAS_REFUSES_CONTROL);
         }
     }
 

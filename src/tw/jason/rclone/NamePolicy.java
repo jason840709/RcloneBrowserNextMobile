@@ -52,15 +52,24 @@ public final class NamePolicy {
                                                 
     public static final class Caps {
         public final boolean rawBackend;
+                                                                                                      
         public final boolean needsSfmChars;
+                                                                                                       
         public final boolean needsSfmTrailing;
+                                                                                                      
+        public final boolean needsSfmSpace;
         public final boolean refusesWideChars;
         public final String kind;
 
         public Caps(boolean rawBackend, boolean needsSfmChars, boolean needsSfmTrailing, boolean refusesWideChars, String kind) {
+            this(rawBackend, needsSfmChars, needsSfmTrailing, needsSfmTrailing, refusesWideChars, kind);
+        }
+
+        public Caps(boolean rawBackend, boolean needsSfmChars, boolean needsSfmDot, boolean needsSfmSpace, boolean refusesWideChars, String kind) {
             this.rawBackend = rawBackend;
             this.needsSfmChars = needsSfmChars;
-            this.needsSfmTrailing = needsSfmTrailing;
+            this.needsSfmTrailing = needsSfmDot;
+            this.needsSfmSpace = needsSfmSpace;
             this.refusesWideChars = refusesWideChars;
             this.kind = kind;
         }
@@ -79,30 +88,78 @@ public final class NamePolicy {
         }
     }
 
-                                                                                 
+       
+                                                                             
+      
+                                                                                                                   
+                                                                                                                   
+                                                                                                                    
+                                                                                                               
+                                                                                                                     
+                                                                                                               
+                                                                                    
+      
+                                                                                                                  
+                                            
+       
     public static final class Plan {
         public final Caps src;
         public final Caps dst;
         public final Direction charsDir;
+        public final Direction dotDir;
+        public final Direction spaceDir;
+                                                       
         public final Direction trailingDir;
+                                                                                                                  
+                                                                                                               
+        private final boolean charsReal, dotReal, spaceReal;
 
         Plan(Caps src, Caps dst) {
             this.src = src;
             this.dst = dst;
-            this.charsDir = (!src.needsSfmChars && dst.needsSfmChars) ? Direction.FORWARD
-                    : (src.needsSfmChars && !dst.needsSfmChars) ? Direction.REVERSE
-                    : Direction.NONE;
-            this.trailingDir = (!src.needsSfmTrailing && dst.needsSfmTrailing) ? Direction.FORWARD
-                    : (src.needsSfmTrailing && !dst.needsSfmTrailing) ? Direction.REVERSE
-                    : Direction.NONE;
+            this.charsDir = dir(src.needsSfmChars, dst.needsSfmChars);
+            this.dotDir = dir(src.needsSfmTrailing, dst.needsSfmTrailing);
+            this.spaceDir = dir(src.needsSfmSpace, dst.needsSfmSpace);
+            this.trailingDir = dotDir;
+            this.charsReal = charsDir == Direction.REVERSE || !src.needsSfmChars;
+            this.dotReal = dotDir == Direction.REVERSE || !src.needsSfmTrailing;
+            this.spaceReal = spaceDir == Direction.REVERSE || !src.needsSfmSpace;
+        }
+
+        private static Direction dir(boolean srcNeeds, boolean dstNeeds) {
+            if (dstNeeds) return Direction.FORWARD;
+            if (srcNeeds) return Direction.REVERSE;
+            return Direction.NONE;
         }
 
         public boolean hasTransform() {
-            return charsDir != Direction.NONE || trailingDir != Direction.NONE;
+            return charsDir != Direction.NONE || dotDir != Direction.NONE || spaceDir != Direction.NONE;
+        }
+
+                                                                                                                  
+        public boolean changesNames() {
+            return (charsDir != Direction.NONE && charsReal) || (dotDir != Direction.NONE && dotReal) || (spaceDir != Direction.NONE && spaceReal);
         }
 
         public boolean refusesWideChars() {
             return dst.refusesWideChars;
+        }
+
+           
+                                                                                                                 
+                                                                                                              
+                                                                                                      
+           
+        boolean dstLocalIgnoresCase;
+
+                                                                                                              
+        public List<String> caseArgs() {
+            return dstLocalIgnoresCase ? Collections.singletonList("--ignore-case-sync") : Collections.<String>emptyList();
+        }
+
+                                                                                                                  
+        public boolean refusesControlChars() {
+            return "SMB (NAS)".equals(dst.kind);
         }
 
                                                                                                     
@@ -127,13 +184,10 @@ public final class NamePolicy {
                 addPair(args, "all,replace=" + SFM_BACKSLASH + ":\\");
                 addPair(args, "all,replace=" + SFM_PIPE + ":|");
             }
-            if (trailingDir == Direction.FORWARD) {
-                addPair(args, "all,regex= $/" + SFM_SPACE);
-                addPair(args, "all,regex=\\.$/" + SFM_PERIOD);
-            } else if (trailingDir == Direction.REVERSE) {
-                addPair(args, "all,replace=" + SFM_SPACE + ": ");
-                addPair(args, "all,replace=" + SFM_PERIOD + ":.");
-            }
+            if (spaceDir == Direction.FORWARD) addPair(args, "all,regex= $/" + SFM_SPACE);
+            else if (spaceDir == Direction.REVERSE) addPair(args, "all,regex=" + SFM_SPACE + "$/ ");
+            if (dotDir == Direction.FORWARD) addPair(args, "all,regex=\\.$/" + SFM_PERIOD);
+            else if (dotDir == Direction.REVERSE) addPair(args, "all,regex=" + SFM_PERIOD + "$/.");
             return args;
         }
 
@@ -144,12 +198,20 @@ public final class NamePolicy {
 
                                                                                                                  
         public List<String> excludeArgs() {
-            if (!dst.refusesWideChars) return Collections.emptyList();
-            ArrayList<String> args = new ArrayList<>(4);
-            args.add("--exclude");
-            args.add(Settings.WIDE);
-            args.add("--exclude");
-            args.add(Settings.WIDE + "/**");
+            if (!dst.refusesWideChars && !refusesControlChars()) return Collections.emptyList();
+            ArrayList<String> args = new ArrayList<>(8);
+            if (dst.refusesWideChars) {
+                args.add("--exclude");
+                args.add(Settings.WIDE);
+                args.add("--exclude");
+                args.add(Settings.WIDE + "/**");
+            }
+            if (refusesControlChars()) {
+                args.add("--exclude");
+                args.add(CONTROL);
+                args.add("--exclude");
+                args.add(CONTROL + "/**");
+            }
             return args;
         }
 
@@ -161,27 +223,33 @@ public final class NamePolicy {
             return dst.rawBackend ? toStandardPath(rawPath) : rawPath;
         }
 
-                                                                                                       
+                                                                                                                       
         public String transformSegment(String segment) {
             if (segment == null || segment.isEmpty() || !hasTransform()) return segment;
             if (segment.equals(".") || segment.equals("..")) return segment;
             String s = segment;
             if (charsDir == Direction.FORWARD) s = forwardSfmChars(s);
             else if (charsDir == Direction.REVERSE) s = reverseSfmChars(s);
-            if (trailingDir == Direction.FORWARD) s = forwardSfmTrailing(s);
-            else if (trailingDir == Direction.REVERSE) s = reverseSfmTrailing(s);
+            if (spaceDir == Direction.FORWARD) s = forwardSfmSpace(s);
+            else if (spaceDir == Direction.REVERSE) s = reverseSfmSpace(s);
+            if (dotDir == Direction.FORWARD) s = forwardSfmDot(s);
+            else if (dotDir == Direction.REVERSE) s = reverseSfmDot(s);
             return s;
         }
 
-                                                                                     
+                                                                                 
         public String transformPath(String relative) {
             if (relative == null || relative.isEmpty() || !hasTransform()) return relative;
             return mapSegments(relative, true);
         }
 
-                                                                                                     
+           
+                                                                                                              
+                                                                                                                 
+                                 
+           
         public String inverseTransformPath(String relative) {
-            if (relative == null || relative.isEmpty() || !hasTransform()) return relative;
+            if (relative == null || relative.isEmpty() || !changesNames()) return relative;
             return mapSegments(relative, false);
         }
 
@@ -201,12 +269,14 @@ public final class NamePolicy {
         }
 
         private String inverseSegment(String segment) {
-            if (segment == null || segment.isEmpty() || !hasTransform()) return segment;
+            if (segment == null || segment.isEmpty()) return segment;
             if (segment.equals(".") || segment.equals("..")) return segment;
             String s = segment;
-            if (trailingDir == Direction.FORWARD) s = reverseSfmTrailing(s);
-            else if (trailingDir == Direction.REVERSE) s = forwardSfmTrailing(s);
-            if (charsDir == Direction.FORWARD) s = reverseSfmChars(s);
+            if (dotDir == Direction.FORWARD && dotReal) s = reverseSfmDot(s);
+            else if (dotDir == Direction.REVERSE) s = forwardSfmDot(s);
+            if (spaceDir == Direction.FORWARD && spaceReal) s = reverseSfmSpace(s);
+            else if (spaceDir == Direction.REVERSE) s = forwardSfmSpace(s);
+            if (charsDir == Direction.FORWARD && charsReal) s = reverseSfmChars(s);
             else if (charsDir == Direction.REVERSE) s = forwardSfmChars(s);
             return s;
         }
@@ -215,17 +285,12 @@ public final class NamePolicy {
         public String summaryText() {
             StringBuilder b = new StringBuilder();
             b.append("來源「").append(src.kind).append("」→ 目的地「").append(dst.kind).append("」：");
-            if (!hasTransform()) {
-                b.append("關閉 rclone 預設名稱轉換（Raw），兩端字元規則一致，檔名逐位元原樣保留。");
-            } else {
-                b.append("關閉 rclone 預設名稱轉換（Raw），並套用可逆 SFM 對應");
-                if (charsDir == Direction.FORWARD || trailingDir == Direction.FORWARD) {
-                    b.append("（將目的地不支援的字元轉為 Mac 相容的私人使用區字元；在 Mac Finder 透過 SMB 會顯示原本字元，同步回一般系統時完整還原）");
-                } else {
-                    b.append("（將 Mac/SMB 私人使用區字元還原回原本的 ASCII 字元）");
-                }
-                b.append("。");
-            }
+            b.append("關閉 rclone 預設名稱轉換（Raw），名稱原樣保留");
+            boolean fwd = charsDir == Direction.FORWARD || dotDir == Direction.FORWARD || spaceDir == Direction.FORWARD;
+            boolean rev = charsDir == Direction.REVERSE || dotDir == Direction.REVERSE || spaceDir == Direction.REVERSE;
+            if (fwd) b.append("；目的地存不下的字元（半形 ? : * \" < > | \\、結尾的句點或空格）改存成 Mac 相容的替代字，Mac Finder 顯示原字元，同步回來時還原");
+            if (rev) b.append("；來源的 Mac 替代字還原成原本的字元");
+            b.append("。");
             if (dst.refusesWideChars) {
                 b.append(" 目的地不接受 U+FFFF 以後的字元（多數表情符號），這類項目會略過並列出。");
             }
@@ -259,6 +324,22 @@ public final class NamePolicy {
             } else if (b != null) b.append(c);
         }
         return b == null ? s : b.toString();
+    }
+
+    static String forwardSfmDot(String s) {
+        return !s.isEmpty() && s.charAt(s.length() - 1) == '.' ? s.substring(0, s.length() - 1) + SFM_PERIOD : s;
+    }
+
+    static String reverseSfmDot(String s) {
+        return !s.isEmpty() && s.charAt(s.length() - 1) == SFM_PERIOD ? s.substring(0, s.length() - 1) + '.' : s;
+    }
+
+    static String forwardSfmSpace(String s) {
+        return !s.isEmpty() && s.charAt(s.length() - 1) == ' ' ? s.substring(0, s.length() - 1) + SFM_SPACE : s;
+    }
+
+    static String reverseSfmSpace(String s) {
+        return !s.isEmpty() && s.charAt(s.length() - 1) == SFM_SPACE ? s.substring(0, s.length() - 1) + ' ' : s;
     }
 
     static String forwardSfmTrailing(String s) {
@@ -509,7 +590,60 @@ public final class NamePolicy {
         Map<String, RemoteInfo> remotes = readRemotes(c);
         Caps s = capsFor(c, src, remotes, false);
         Caps d = capsFor(c, dst, remotes, true);
-        return new Plan(s, d);
+        Plan plan = new Plan(s, d);
+        plan.dstLocalIgnoresCase = FileOps.isLocal(dst) && localIgnoresCase(dst);
+        return plan;
+    }
+
+       
+                                                                                                                
+                                                                                              
+       
+    static final String CONTROL = "*{{[\\x{2400}-\\x{241F}\\x{2421}]}}*";
+
+                                                                                                          
+    public static boolean hasControlChars(String name) {
+        if (name == null) return false;
+        for (int i = 0; i < name.length(); i++) {
+            char ch = name.charAt(i);
+            if (ch < 32 || ch == 127 || ch >= 0x2400 && ch <= 0x241F || ch == 0x2421) return true;
+        }
+        return false;
+    }
+
+    private static final HashMap<String, Boolean> LOCAL_CASE = new HashMap<>();
+    private static Boolean localCaseForTests;
+                                                                                                              
+    public static void setLocalIgnoresCaseForTests(Boolean v) { synchronized (LOCAL_CASE) { localCaseForTests = v; LOCAL_CASE.clear(); } }
+
+       
+                                                                                                              
+                                                                                                           
+                                                                                                           
+                                                                                             
+       
+    static boolean localIgnoresCase(String path) {
+        if (path == null || !path.startsWith("/")) return false;
+        Matcher m = CARD_PATH.matcher(path);
+        boolean card = m.find(), shared = isEmulatedStorage(path);
+        synchronized (LOCAL_CASE) {
+            if (localCaseForTests != null) return localCaseForTests;
+            File base = new File(path);
+            while (base != null && !base.isDirectory()) base = base.getParentFile();
+            String key = card ? "/storage/" + m.group(1) : shared ? "shared" : base == null ? path : base.getPath();
+            Boolean known = LOCAL_CASE.get(key);
+            if (known != null) return known;
+            if (base == null) return card || shared;
+            String tag = ".rclone-next-case-" + Long.toHexString(System.nanoTime());
+            File lower = new File(base, tag + "-a"), upper = new File(base, tag + "-A");
+            boolean created = false;
+            try { created = lower.createNewFile(); } catch (java.io.IOException ignored) {}
+            if (!created) return card || shared;
+            boolean same = upper.exists();
+            lower.delete();
+            LOCAL_CASE.put(key, same);
+            return same;
+        }
     }
 
     public static boolean usesRawBackend(Context c, String path) {
@@ -561,52 +695,54 @@ public final class NamePolicy {
                 checkWide && Settings.refusesWideChars(path),
                 isEmulatedStorage(path) ? probePhoneStorage(path) : null);
                                                                                                                  
-                                                                                                                 
-                                                                                                                   
-                                                                                                                  
-                                                                                                   
-        if (caps.needsSfmTrailing && "記憶卡".equals(caps.kind) && cardKeepsTrailing(path)) {
-            caps = new Caps(caps.rawBackend, caps.needsSfmChars, false, caps.refusesWideChars, caps.kind);
+                                                                                                               
+                                                                                                                
+                                                                      
+        if ("記憶卡".equals(caps.kind) && (caps.needsSfmTrailing || caps.needsSfmSpace)) {
+            boolean[] keeps = cardKeepsTrailing(path);
+            caps = new Caps(caps.rawBackend, caps.needsSfmChars, !keeps[0], !keeps[1], caps.refusesWideChars, caps.kind);
         }
         return caps;
     }
 
-    private static final HashMap<String, Boolean> CARD_TRAILING = new HashMap<>();
-    private static Boolean cardTrailingForTests;
+    private static final HashMap<String, boolean[]> CARD_TRAILING = new HashMap<>();
+    private static boolean[] cardTrailingForTests;
                                                                                                                             
-    public static void setCardKeepsTrailingForTests(Boolean v) { synchronized (CARD_TRAILING) { cardTrailingForTests = v; CARD_TRAILING.clear(); } }
+    public static void setCardKeepsTrailingForTests(Boolean v) { synchronized (CARD_TRAILING) { cardTrailingForTests = v == null ? null : new boolean[]{v, v}; CARD_TRAILING.clear(); } }
+    public static void setCardKeepsTrailingForTests(boolean dot, boolean space) { synchronized (CARD_TRAILING) { cardTrailingForTests = new boolean[]{dot, space}; CARD_TRAILING.clear(); } }
 
        
+                                                                                                                  
                                                                                                                     
-                                                                                                              
-                                                                                                               
+                                                                                                                   
+                         
        
-    static boolean cardKeepsTrailing(String path) {
+    static boolean[] cardKeepsTrailing(String path) {
         Matcher m = CARD_PATH.matcher(path == null ? "" : path);
-        if (!m.find()) return false;
+        if (!m.find()) return new boolean[]{false, false};
         synchronized (CARD_TRAILING) {
-            if (cardTrailingForTests != null) return cardTrailingForTests;
+            if (cardTrailingForTests != null) return cardTrailingForTests.clone();
             String root = "/storage/" + m.group(1);
-            Boolean known = CARD_TRAILING.get(root);
-            if (known != null) return known;
+            boolean[] known = CARD_TRAILING.get(root);
+            if (known != null) return known.clone();
             File base = new File(path);
             if (!base.isDirectory()) base = new File(root);
             String tag = ".rclone-next-probe-" + Long.toHexString(System.nanoTime());
-            boolean keeps = true, wrote = false;
-            for (String end : new String[]{".", " "}) {
-                File d = new File(base, tag + end);
-                if (!d.mkdir()) { keeps = false; continue; }
+            boolean[] keeps = new boolean[2];
+            boolean wrote = false;
+            String[] ends = {".", " "};
+            for (int k = 0; k < 2; k++) {
+                File d = new File(base, tag + ends[k]);
+                if (!d.mkdir()) continue;
                 wrote = true;
                 String[] listed = base.list();
-                boolean exact = false;
-                if (listed != null) for (String n : listed) if (n.equals(tag + end)) { exact = true; break; }
-                if (!exact) keeps = false;
+                if (listed != null) for (String n : listed) if (n.equals(tag + ends[k])) { keeps[k] = true; break; }
                 d.delete();
                 File shortened = new File(base, tag);
                 if (shortened.isDirectory()) shortened.delete();
             }
-            if (wrote) CARD_TRAILING.put(root, keeps);
-            return wrote && keeps;
+            if (wrote) CARD_TRAILING.put(root, keeps.clone());
+            return keeps;
         }
     }
 

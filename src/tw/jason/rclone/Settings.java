@@ -179,6 +179,7 @@ public final class Settings {
         return false;
     }
 
+    static final String NAS_REFUSES_CONTROL = "名稱裡有看不見的控制字元（或代表它的符號 ␀–␡），NAS 會把這種名稱列成一串代號，無法可靠保存，所以略過，沒有複製，也沒有改名；資料夾裡的檔案一起略過。";
     static final String CARD_REFUSES_WIDE = "這張記憶卡不接受名稱裡的表情符號等特殊字元（U+FFFF 以後的字元），所以略過，沒有複製，也沒有改名；資料夾裡的檔案一起略過。";
 
                                                                                           
